@@ -9,6 +9,27 @@ sw.js                   오프라인 서비스 워커 (캐시 우선 + 백그라
 icons/                  apple-touch-icon.png 180 · icon-192 · icon-512 · icon-512-maskable
 ```
 
+## 한 · 영 전환 — option 탭 `언어` (mp27-v35)
+
+- **고르는 곳** — `≡` → `option` 탭 맨 아래 `언어` 줄, `글씨 크기`와 같은 2단 세그먼트 **`한국어 │ English`**.
+  고른 언어는 localStorage(`S.prefs.lang`)에 남아 앱을 닫았다 열어도 그대로이고, 처음 값은 **한국어**입니다.
+- **바뀌는 것** — 화면에 보이는 글자 전체: option 탭 설정 이름과 구글 연동/백업 영역, 달력의 공휴일·절기·기념일 이름,
+  일 모달(반복 알약 · `이 날만`/`전체 반복` · `종일`/`all day`), 종이 시간 휠(`AM·PM` / `clear·ok`),
+  `Search` 팝업과 결과 태그(`public holiday`·`seasonal`·`festival`·`occasion`), `check`·`memo`·`remember`·`d-day` 탭의
+  안내·플레이스홀더·팝업, 전화·메일·주소 시트, 토스트, 연도 바와 표지의 aria. 시간은 영어에서 `9:30 am`,
+  한국어에서 `오전 9:30`으로 적힙니다.
+- **그대로 두는 것** — 원래 영문인 이름(`check`·`memo`·`remember`·`d-day`·`option`·`today`·`＋ new`·`Search`·
+  `MONTHLY PLANNER`·`Jan.`~`Dec.`)과 그녀가 적은 일정·메모·이름. 언어 버튼의 두 이름도 각자의 언어로 섭니다.
+- **공휴일·절기·기념일** — `trName()`이 영어 이름으로 바꿉니다(`설날`→`Seollal`, `추석`→`Chuseok`,
+  `입춘`→`Start of Spring`, `국군의 날`→`Armed Forces Day`). `·`로 이어진 날과 ` 대체`도 함께 읽어
+  `Children's Day · Buddha's Birthday` / `(substitute)`로 적고, 달력 칸의 좁은 자리에는 짧은 이름
+  (`Maj.Snow`·`Xmas`·`Eve`·`Solstice`)을 씁니다.
+- **Docs 백업** — 고른 언어로 문서를 씁니다(`1. Schedule`, `· 12/25 08:00 …`, `[skipped 2026-12-08]`,
+  `(from day 0 · pinned)`). 복원은 **두 언어 모두** 읽으므로 예전에 한국어로 적힌 문서도 그대로 되살아납니다.
+  문서 이름(`Monthly Planner 백업`)은 드라이브에 있는 그 문서의 이름이라 바꾸지 않습니다.
+- **검증** — Playwright(390 폰 + 1440 데스크톱)에서 한/영 전환 · 새로고침 뒤 유지 · 모든 탭과 모달 · 검색 ·
+  백업 미리보기 · 시간 휠을 확인했고, 콘솔 오류 0건, 영어에서 가로 넘침 없음.
+
 ## d-day 탭 · 상단 표시 · 하단 today (mp27-v34)
 
 - **d-day 탭** — 달력 아래 패널은 `check` · `memo` · `remember` · `d-day` 네 탭, `≡` 메뉴는 여기에

@@ -235,6 +235,9 @@ body[data-theme="olive"] .led.on{background:#3E6B48;box-shadow:0 0 0 3px rgba(62
    24절기 name, or the lunar 5-day date. The wide view gets the long wording and the
    phone the short one, as the holiday label always did. */
 .dnum .ltag{margin-left:6px;font-size:calc(var(--tag-size)*var(--fs-k));font-weight:600;letter-spacing:-.005em;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* an English day label is a word, not two syllables: it gets the gap and the
+   letter-spacing back so 'Major Snow' or 'Christmas' loses as little as it can */
+html[lang="en"] .dnum .ltag{margin-left:3px;font-size:calc(var(--tag-size)*.86*var(--fs-k));letter-spacing:0}
 .dnum .ltag .s{display:none}
 .dnum .hol{color:var(--sun-ink)}
 .dnum .lf{color:var(--sun-ink);opacity:.72}
@@ -1103,6 +1106,258 @@ const THEMES = [
   {id:'navy',  name:'Slate Navy',   ko:'슬레이트 네이비'}
 ];
 
+/* ---------- language: 한국어 · English ----------
+   The one switch that turns the whole paper English. LANG lives in
+   S.prefs.lang (localStorage, 'ko' by default); every word the app writes for
+   her passes through T(), and the words she typed never do. Holiday · 절기 ·
+   기념일 names go through trName(), which also reads the `·` joins and the
+   ` 대체` (substitute) tail the tables write. */
+const isEN = () => !!(S && S.prefs && S.prefs.lang === 'en');
+const EN = {
+  /* --- words the screens share --- */
+  '검색':'search', '삭제':'delete', '닫기':'close', '저장':'save', '추가':'add',
+  '취소':'cancel', '제목':'title', '제목 없음':'(untitled)', '목록':'list',
+  '검색어':'search words', '검색어 지우기':'clear the search', '반복':'repeat',
+  '메모':'memo', '시간':'time', '일정':'event', '일정 제목':'event title',
+  /* --- the bar above and below --- */
+  '이전 달':'previous month', '다음 달':'next month',
+  '비우기':'clear', '확인':'ok', '연도 선택':'choose a year', '연도':'year',
+  '시간 선택':'choose a time', '달력 색':'calendar colour',
+  '열기':'open', '상단':'pinned', '0일부터':'from day 0', '1일부터':'from day 1',
+  '이전 연도':'previous year', '다음 연도':'next year',
+  '연도 · 월 이동':'year and month', '표지로 돌아가기':'back to the cover', '표지':'cover',
+  '{y}년, 연도 선택':'{y}, choose a year', '이번 달로 돌아가기':'back to this month',
+  '이번 달로':'this month', '테마 변경':'change the paper', '{y}년':'{y}',
+  /* --- the calendar --- */
+  '주 시작 요일':'week starts on', '월요일 시작':'start on Monday', '일요일 시작':'start on Sunday',
+  '토요일':'Saturday', '일요일':'Sunday',
+  '음력 {m}.{d}':'lunar {m}.{d}', '음 {m}.{d}':'lunar {m}.{d}', '음력':'lunar', '음윤':'lunar leap', '음':'lunar',
+  /* --- remember --- */
+  '기억할 날':'a day to remember', '월과 일':'month and day', '양력 · 음력':'solar · lunar',
+  '양력':'solar', '음력 ':'lunar ', '음윤 ':'lunar leap ', '음 ':'lunar ',
+  '날짜를 확인해 주세요':'check the date',
+  '기억할 날을 적어 주세요':'write the day to remember',
+  '이미 있는 날이에요':'that day is already here', '고쳤습니다':'changed', '추가했습니다':'added',
+  /* --- d-day --- */
+  '디데이 날짜':'d-day date', '디데이 이름':'d-day name', '세는 방법':'how it counts',
+  '0일부터 (D-day)':'from day 0 (D-day)', '1일부터 (D+1)':'from day 1 (D+1)',
+  '상단 큰 숫자 옆에 표시':'pin beside the month number',
+  '디데이 이름을 적어 주세요':'name this d-day',
+  '이미 있는 디데이예요':'that d-day is already here',
+  /* --- option tab --- */
+  '언어':'language', '연필 동그라미':'pencil circle', '오늘의 명언':'a motto a day',
+  '글씨 크기':'text size', '음력 · 절기':'lunar · seasonal', '기념일 · 데이':'days & occasions',
+  '국군의 날 · 어버이날 · 고양이의 날 등':'Armed Forces Day, Parents\' Day, Cat Day and more',
+  '사운드':'sound', '햅틱':'haptics', '작게':'Small', '보통':'Normal', '크게':'Large',
+  /* --- the Google block --- */
+  'Google Docs로 백업':'Back up to Google Docs',
+  '동기화 계정 선택':'choose the sync account', '동기화 계정':'sync account',
+  'Google 로그인':'Sign in with Google', '연결됨':'connected', '{t} 동기화':'synced {t}',
+  '연결 안 됨':'not connected', '동기화 중…':'syncing…', '지금 동기화':'sync now', '연결':'connect',
+  '공휴일 함께 표시':'show public holidays', '기본 달력':'primary calendar',
+  '{name} 색':'{name} colour', '색 고르기':'choose a colour',
+  'Google을 연결하면 자동 백업됩니다':'connect Google and the backup runs on its own',
+  '자동 백업 켜짐 · 일정이나 메모를 고치면 저장됩니다':'auto backup on · saved as you write',
+  '자동 백업 · {t} · Google Docs':'auto backup · {t} · Google Docs',
+  /* --- the editor --- */
+  '새 {label} 만들기':'new {label}', '새 {label}':'new {label}',
+  '저장됨':'saved', '오늘의 기록…':'today, in words…', '눌러서 고치기':'tap to edit',
+  '완료 취소':'mark as not done', '완료':'mark as done', '항목':'item',
+  '아래에 첫 항목을 적어보세요.':'write your first item below.',
+  '할 일을 적고 Enter':'write a to-do and press Enter', '새 항목':'new item', '항목 추가':'add item',
+  /* --- the paper action sheet --- */
+  '전화':'phone', '메일':'mail', '주소':'address',
+  '전화 걸기':'call', '문자 보내기':'send a message', '번호 복사':'copy the number',
+  '연락처로 저장 (.vcf)':'save to contacts (.vcf)', '기본 메일 앱':'default mail app',
+  'Gmail로 쓰기':'write in Gmail', '이메일 복사':'copy the email',
+  '네이버 지도':'Naver Map', '카카오맵':'KakaoMap', '구글 지도':'Google Maps', '애플 지도':'Apple Maps',
+  '주소 복사':'copy the address', '이름':'name', '연락처에 저장할 이름':'a name for the contact',
+  '연락처 이름':'contact name',
+  '같은 곳에 적힌 메일도 함께 저장합니다 · {mail}':'the email written there is saved too · {mail}',
+  '복사했습니다':'copied', '복사하지 못했습니다':'could not copy', '복사됨':'copied',
+  '연락처 파일을 만들었습니다 · {f}':'contact file made · {f}',
+  '연락처 파일을 만들지 못했습니다':'could not make the contact file',
+  /* --- a day --- */
+  '종일':'all day', '눌러서 수정':'tap to edit',
+  '{rep} 일정 · 이 회차만 지울까요, 반복 전체를 지울까요?':'{rep} · delete this one, or the whole series?',
+  '{rep} 일정 · 이 회차만 고칠까요, 반복 전체를 고칠까요?':'{rep} · change this one, or the whole series?',
+  '이 날만':'this day only', '전체 반복':'whole series',
+  '이 날만 따로 고칩니다 · 반복은 그대로':'changing this day only · the series stays',
+  '며칠마다':'every N days', '일마다':'days',
+  '이 날의 일정이 없습니다.':'nothing on this day.',
+  '일정 입력':'add an event',
+  '추가한 일정은 Google Calendar로도 전송됩니다 (양방향 동기화).':'the event is sent to Google Calendar too (two-way sync).',
+  'Google Calendar를 연결하면 이 일정이 캘린더에도 저장됩니다.':'connect Google Calendar and this is saved there too.',
+  /* --- repeating --- */
+  '없음':'none', '매주':'weekly', '매월':'monthly', '매년':'yearly', 'N일마다':'every N days',
+  '{n}일마다':'every {n} days',
+  /* --- the search sheet --- */
+  '검색 닫기':'close the search', '일정, 날짜, 공휴일·절기 검색':'events, dates, holidays',
+  '({wd})로 이동':'({wd})',
+  '절기':'seasonal', '명절':'festival', '기념일':'occasion', '공휴일':'public holiday',
+  '{q}에 맞는 일정·공휴일·절기·remember·d-day가 없습니다.':'nothing matches {q}.',
+  /* --- time --- */
+  '방금':'just now', '{n}분 전':'{n} min ago', '{n}시간 전':'{n} hr ago', '{n}일 전':'{n} days ago',
+  '오전':'am', '오후':'pm',
+  /* --- the Docs backup --- */
+  '월별 일정':'schedule',
+  'Google Drive의 ‘{doc}’ 문서에 아래 내용이 저장됩니다.':'this goes into the ‘{doc}’ doc in Google Drive.',
+  '일정은 {y}년 1–12월 전체가 저장됩니다.':'the whole of {y}, January to December.',
+  '백업할 카테고리':'what to back up',
+  'MONTHLY PLANNER — 백업':'MONTHLY PLANNER — backup',
+  '{y} MONTHLY PLANNER — 백업':'{y} MONTHLY PLANNER — backup', '생성 {d}':'created {d}',
+  '마지막 편집 {d}':'last edited {d}',
+  '1. 월별 일정':'1. Schedule', '(일정 없음)':'(no events)',
+  '일정 없는 달: {m}':'months with nothing: {m}',
+  '(비어 있음)':'(empty)', '(없음)':'(none)',
+  '저장할 카테고리를 하나 이상 선택하세요.':'choose at least one.',
+  '마지막 백업 {t}':'last backup {t}', '아직 백업한 적이 없습니다':'never backed up yet',
+  'Google Docs에서 열기 ↗':'open in Google Docs ↗',
+  'Docs에서 복원':'Restore from Docs', 'Drive에 저장':'Save to Drive',
+  '저장 중…':'saving…', '복원 중…':'restoring…',
+  '백업할 카테고리를 하나 이상 선택하세요':'choose at least one category to back up',
+  '복원할 카테고리를 하나 이상 선택하세요':'choose at least one category to restore',
+  'Google Docs에 백업했습니다':'backed up to Google Docs',
+  '백업 문서에 복원할 내용이 없습니다':'the doc has nothing to restore',
+  '백업 문서를 만들지 못했습니다':'could not make the backup doc',
+  '백업 문서를 찾지 못했습니다. 먼저 Drive에 저장해 주세요.':'no backup doc yet · save to Drive first',
+  'Docs에서 복원했습니다':'restored from Docs',
+  '일정 {n}':'{n} events', '메모 {n}':'{n} memos',
+  /* --- Google, in a toast --- */
+  'Google 계정이 바뀌었습니다 · 새 계정 기준으로 다시 맞춥니다':'Google account changed · syncing with the new one',
+  '동기화 계정 · {acct}':'sync account · {acct}',
+  'Google 인증이 만료되었습니다. 다시 연결해 주세요.':'Google sign-in expired · please connect again',
+  '네트워크 문제로 Google에 연결하지 못했습니다.':'could not reach Google · check the network',
+  'Google 연동 실패 · {msg}':'Google failed · {msg}',
+  'Google Calendar에서도 삭제했습니다':'deleted from Google Calendar too',
+  'Google 인증에 실패했습니다':'Google sign-in failed',
+  'Google 로그인 창이 닫혔습니다.':'the Google sign-in window closed',
+  'Google 인증 응답이 없습니다. 다시 시도해 주세요.':'no answer from Google · please try again',
+  '오프라인 상태이거나 Google 인증을 불러올 수 없습니다.':'offline, or Google sign-in could not load',
+  '동기화 완료':'synced', '올림 {n}':'sent {n}', '받음 {n}':'got {n}',
+  '달력 {n}':'{n} calendars', '실패 {n}':'{n} failed',
+  '달력 {n}개 못 읽음':'{n} calendars unread', '공휴일 {n}일':'{n} holidays',
+  '일정을 추가하고 Google Calendar에 저장했습니다':'event added and saved to Google Calendar',
+  '일정을 추가했습니다 · Google Calendar에는 다음 동기화 때 반영됩니다':'event added · Google Calendar gets it at the next sync',
+  '일정을 추가했습니다':'event added', '일정을 수정했습니다':'event changed',
+  '이 날만 고쳤습니다':'this day changed', '이 날만 지웠습니다':'this day removed',
+  '읽기 전용 공유 달력 일정이에요':'a read-only event from a shared calendar',
+};
+/* the name tables: long form for a tooltip or a list, short form for the little
+   label that rides beside a day number. The tables join days with · and mark a
+   substitute holiday with a ` 대체` tail; trName reads both. */
+const EN_NAME = {
+  '신정':'New Year\'s Day', '설날 연휴':'Seollal holidays', '설날':'Seollal',
+  '삼일절':'Independence Movement Day', '어린이날':'Children\'s Day',
+  '부처님오신날':'Buddha\'s Birthday', '현충일':'Memorial Day', '광복절':'Liberation Day',
+  '개천절':'National Foundation Day', '추석':'Chuseok', '추석 연휴':'Chuseok holidays',
+  '한글날':'Hangeul Day', '성탄절':'Christmas', '기독탄신일':'Christmas',
+  '노동절':'Labour Day', '지방선거일':'Local Election Day', '제헌절':'Constitution Day',
+  '연휴':'holidays', '부처님':'Buddha', '선거일':'election', '성탄':'Christmas', '대체':'substitute',
+  '정월대보름':'Daeboreum', '보름':'Daeboreum', '단오':'Dano', '칠석':'Chilseok',
+  '중양절':'Jungyang', '중양':'Jungyang', '한식':'Hansik',
+  '소한':'Minor Cold', '대한':'Major Cold', '입춘':'Start of Spring', '우수':'Rain Water',
+  '경칩':'Awakening of Insects', '춘분':'Spring Equinox', '청명':'Clear and Bright',
+  '곡우':'Grain Rain', '입하':'Start of Summer', '소만':'Grain Full', '망종':'Grain in Ear',
+  '하지':'Summer Solstice', '소서':'Minor Heat', '대서':'Major Heat', '입추':'Start of Autumn',
+  '처서':'End of Heat', '백로':'White Dew', '추분':'Autumn Equinox', '한로':'Cold Dew',
+  '상강':'Frost\'s Descent', '입동':'Start of Winter', '소설':'Minor Snow', '대설':'Major Snow',
+  '동지':'Winter Solstice',
+  '밸런타인데이':'Valentine\'s Day', '발렌타인':'Valentine\'s', '삼겹살데이':'Samgyeopsal Day',
+  '삼겹살':'Samgyeopsal', '세계 여성의 날':'International Women\'s Day',
+  '여성의 날':'Women\'s Day', '화이트데이':'White Day', '화이트':'White Day',
+  '강아지의 날':'Puppy Day', '강아지':'Puppy', '만우절':'April Fools\' Day', '식목일':'Arbor Day',
+  '블랙데이':'Black Day', '4·19 혁명':'April 19 Revolution', '4·19':'4·19',
+  '장애인의 날':'Day of People with Disabilities', '장애인':'Day of People with Disabilities',
+  '지구의 날':'Earth Day', '지구':'Earth Day', '어버이날':'Parents\' Day', '어버이':'Parents\' Day',
+  '스승의 날':'Teachers\' Day', '스승':'Teachers\' Day', '5·18 민주화운동':'May 18 Uprising',
+  '5·18':'5·18', '부부의 날':'Couples\' Day', '부부':'Couples\' Day',
+  '환경의 날':'Environment Day', '환경':'Environment Day', '6·25':'Korean War',
+  '세계 고양이의 날':'International Cat Day', '세계 고양이':'International Cat Day',
+  '고양이의 날':'Cat Day', '고양이':'Cat Day', '국군의 날':'Armed Forces Day', '국군':'Armed Forces Day',
+  '노인의 날':'Senior Citizens Day', '노인':'Senior Citizens Day', '동물의 날':'Animal Day',
+  '동물':'Animal Day', '핼러윈':'Halloween', '빼빼로데이':'Pepero Day', '빼빼로':'Pepero Day',
+  '크리스마스 이브':'Christmas Eve', '이브':'Christmas Eve', '성년의 날':'Coming of Age Day',
+  '성년':'Coming of Age Day',
+};
+const EN_SHORT = {
+  '신정':'New Year', '설날 연휴':'Seollal', '설날':'Seollal', '삼일절':'Mar 1',
+  '어린이날':'Kids\'', '부처님오신날':'Buddha', '부처님':'Buddha', '현충일':'Memorial',
+  '광복절':'Liberation', '개천절':'Foundation', '추석':'Chuseok', '추석 연휴':'Chuseok',
+  '한글날':'Hangeul', '성탄절':'Xmas', '기독탄신일':'Xmas', '노동절':'Labour',
+  '지방선거일':'Election', '제헌절':'Constitution', '연휴':'holiday', '선거일':'election',
+  '성탄':'Xmas', '대체':'subst.',
+  '정월대보름':'Daeboreum', '보름':'Daeboreum', '단오':'Dano', '칠석':'Chilseok',
+  '중양절':'Jungyang', '중양':'Jungyang', '한식':'Hansik',
+  '소한':'M.Cold', '대한':'Maj.Cold', '입춘':'Spring', '우수':'Rain',
+  '경칩':'Insects', '춘분':'Equinox', '청명':'Clear', '곡우':'GrainRain',
+  '입하':'Summer', '소만':'GrainFull', '망종':'GrainEar', '하지':'Solstice',
+  '소서':'M.Heat', '대서':'Maj.Heat', '입추':'Autumn', '처서':'HeatEnds',
+  '백로':'WhiteDew', '추분':'Equinox', '한로':'ColdDew', '상강':'Frost',
+  '입동':'Winter', '소설':'M.Snow', '대설':'Maj.Snow', '동지':'Solstice',
+  '밸런타인데이':'Valentine', '발렌타인':'Valentine', '삼겹살데이':'Samgyeopsal',
+  '삼겹살':'Samgyeopsal', '세계 여성의 날':'Women\'s Day', '여성의 날':'Women\'s Day',
+  '화이트데이':'White Day', '화이트':'White Day', '강아지의 날':'Puppy Day', '강아지':'Puppy',
+  '만우절':'Fools Day', '식목일':'Arbor Day', '블랙데이':'Black Day', '4·19 혁명':'4·19',
+  '4·19':'4·19', '장애인의 날':'Disability', '장애인':'Disability', '지구의 날':'Earth Day',
+  '지구':'Earth Day', '어버이날':'Parents\'', '어버이':'Parents\'', '스승의 날':'Teachers\'',
+  '스승':'Teachers\'', '5·18 민주화운동':'5·18', '5·18':'5·18', '부부의 날':'Couples\'',
+  '부부':'Couples\'', '환경의 날':'Environment', '환경':'Environment', '6·25':'6·25',
+  '세계 고양이의 날':'Int\'l Cat', '세계 고양이':'Int\'l Cat', '고양이의 날':'Cat Day',
+  '고양이':'Cat Day', '국군의 날':'Forces', '국군':'Forces', '노인의 날':'Seniors',
+  '노인':'Seniors', '동물의 날':'Animals', '동물':'Animals', '핼러윈':'Halloween',
+  '빼빼로데이':'Pepero', '빼빼로':'Pepero', '크리스마스 이브':'Eve', '이브':'Eve',
+  '성년의 날':'Coming of Age', '성년':'Coming of Age',
+};
+/* T('한국어', {vars}) — the Korean string is the key, so a missing translation
+   falls back to the words the app already had */
+function T(ko, vars){
+  let out = (isEN() && EN[ko] != null) ? EN[ko] : ko;
+  if(vars) out = out.replace(/\{(\w+)\}/g, (m,k)=> (vars[k] == null ? m : vars[k]));
+  return out;
+}
+function trName(name, shorty){
+  if(!isEN() || !name) return name;
+  const s = String(name);
+  const whole = shorty ? (EN_SHORT[s] || EN_NAME[s]) : EN_NAME[s];
+  if(whole) return whole;
+  return s.split('·').map(part=>{
+    const p = part.trim();
+    if(!p) return '';
+    const sub = / 대체$/.test(p);
+    const base = sub ? p.replace(/\s*대체$/, '') : p;
+    const word = (shorty ? (EN_SHORT[base] || EN_NAME[base]) : EN_NAME[base]) || base;
+    return sub ? word + (shorty ? ' (s.)' : ' (substitute)') : word;
+  }).filter(Boolean).join(' · ');
+}
+/* the two marks the time wheel shows on its first column */
+const tapItems = () => isEN() ? ['AM','PM'] : ['오전','오후'];
+/* <html lang>, the window title, the paper time wheel's first column and the two
+   words under it — the little that lives outside the rendered page */
+let appliedLang = null;
+function applyLang(){
+  const lang = isEN() ? 'en' : 'ko';
+  if(appliedLang === lang) return;
+  appliedLang = lang;
+  document.documentElement.lang = lang;
+  document.title = isEN() ? 'MONTHLY PLANNER' : 'MONTHLY PLANNER · 아날로그 다이어리';
+  const ap = document.getElementById('tcol-ap');
+  if(ap) tcolFill(ap, tapItems());
+  const clearBtn = document.querySelector('#tpop [data-tact="clear"]');
+  const okBtn = document.querySelector('#tpop [data-tact="ok"]');
+  if(clearBtn) clearBtn.textContent = T('비우기');
+  if(okBtn) okBtn.textContent = T('확인');
+  const pop = document.getElementById('tpop');
+  if(pop) pop.setAttribute('aria-label', T('시간 선택'));
+  const cap = document.getElementById('tcol-ap'), chh = document.getElementById('tcol-hh'), cmm = document.getElementById('tcol-mm');
+  if(cap) cap.setAttribute('aria-label', isEN() ? 'AM or PM' : '오전 오후');
+  if(chh) chh.setAttribute('aria-label', isEN() ? 'hour' : '시');
+  if(cmm) cmm.setAttribute('aria-label', isEN() ? 'minute' : '분');
+  const ypop = document.getElementById('ypop'); if(ypop) ypop.setAttribute('aria-label', T('연도 선택'));
+  const ywheel = document.getElementById('ywheel'); if(ywheel) ywheel.setAttribute('aria-label', T('연도'));
+  const calpop = document.getElementById('calpop'); if(calpop) calpop.setAttribute('aria-label', T('달력 색'));
+}
+
 const pad = n => String(n).padStart(2,'0');
 const iso = (y,m,d) => `${y}-${pad(m)}-${pad(d)}`;
 const daysInMonth = (y,m) => new Date(y, m, 0).getDate();
@@ -1239,7 +1494,7 @@ function initialState(){
     backupScopes:{schedule:true, memo:true, check:true, remember:true, dday:true},  /* what a Docs backup carries */
     lastMonth:todayMonth(),
     events:[], goals:[], memos:[], remembers:[], ddays:[], clearedSeedEvents:false, clearedSeedMemos:false,
-    prefs:{pencilCircle:true, quotes:true, fontSize:'normal', lunar:true, sound:true, haptic:true},
+    prefs:{pencilCircle:true, quotes:true, fontSize:'normal', lunar:true, sound:true, haptic:true, lang:'ko'},
     google:{connected:false, lastSync:null, holidays:true, account:null, holCache:{}, calendars:[]},
     docId:null, lastBackup:null, autoBackupAt:null
   };
@@ -1314,9 +1569,10 @@ function load(){
     /* only the four kept themes are valid — anything else falls back to cream */
     st.theme = THEMES.some(t=>t.id===p.theme) ? p.theme : 'cream';
     st.prefs = Object.assign({pencilCircle:true, quotes:true, fontSize:'normal', lunar:true,
-                              sound:true, haptic:true}, p.prefs||{});
+                              sound:true, haptic:true, lang:'ko'}, p.prefs||{});
     delete st.prefs.grain;   /* the paper-grain option is gone; drop its old key */
     if(!['small','normal','large'].includes(st.prefs.fontSize)) st.prefs.fontSize = 'normal';
+    st.prefs.lang = st.prefs.lang === 'en' ? 'en' : 'ko';   /* 한/영, 기본은 한국어 */
     return st;
   }catch(e){ return initialState(); }
 }
@@ -1489,8 +1745,8 @@ const repeatOf = ev => {
 const repeatLabel = ev => {
   const r = repeatOf(ev);
   if(r === 'none') return '';
-  if(r === 'days') return `${repeatDaysOf(ev)}일마다`;
-  return r==='weekly' ? '매주' : r==='monthly' ? '매월' : '매년';
+  if(r === 'days') return T('{n}일마다',{n:repeatDaysOf(ev)});
+  return T(r==='weekly' ? '매주' : r==='monthly' ? '매월' : '매년');
 };
 const repeatRRULE = ev => {
   const r = repeatOf(ev);
@@ -1644,6 +1900,9 @@ function eventsInRange(from, to){
    what the paper prints on that day (공휴일·명절·절기), so any day or month can be
    reached even when nothing is written on it. */
 const WDAY_KO = ['일','월','화','수','목','금','토'];
+const WDAY_EN = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const wdayLabel = i => isEN() ? WDAY_EN[i] : WDAY_KO[i];
+const dowLabel = wd => DOW[wd];
 function parseDateQuery(raw){
   const s = String(raw||'').trim();
   if(!s || s.length > 26) return null;
@@ -1853,26 +2112,33 @@ function searchResultsHTML(raw){
   jumps.forEach(j=>{
     const y = +j.date.slice(0,4), m = +j.date.slice(5,7), d = +j.date.slice(8,10);
     if(j.kind === 'day'){
-      const wd = WDAY_KO[new Date(y, m-1, d).getDay()];
-      parts.push(`<button class="sres sr-go" data-act="search-go" data-jump="day" data-val="${j.date}"><span class="sr-gl"><span class="sr-d">${y}.${pad(m)}.${pad(d)}</span> (${wd})로 이동</span><span class="sr-a">↗</span></button>`);
+      const wd = wdayLabel(new Date(y, m-1, d).getDay());
+      /* `2026.12.05 (Sat)로 이동` on the Korean paper, `open 2026.12.05 (Sat)` on the English one */
+      const gl = isEN()
+        ? `${T('열기')} <span class="sr-d">${y}.${pad(m)}.${pad(d)}</span> (${wd})`
+        : `<span class="sr-d">${y}.${pad(m)}.${pad(d)}</span> (${wd})로 이동`;
+      parts.push(`<button class="sres sr-go" data-act="search-go" data-jump="day" data-val="${j.date}"><span class="sr-gl">${gl}</span><span class="sr-a">↗</span></button>`);
     }else{
-      parts.push(`<button class="sres sr-go" data-act="search-go" data-jump="month" data-val="${j.date}"><span class="sr-gl"><span class="sr-d">${y}. ${m}월</span>로 이동</span><span class="sr-a">↗</span></button>`);
+      const gl = isEN()
+        ? `${T('열기')} <span class="sr-d">${y}. ${MON[m-1].replace('.','')}</span>`
+        : `<span class="sr-d">${y}. ${m}월</span>로 이동`;
+      parts.push(`<button class="sres sr-go" data-act="search-go" data-jump="month" data-val="${j.date}"><span class="sr-gl">${gl}</span><span class="sr-a">↗</span></button>`);
     }
   });
   labels.forEach(r=>{
     const y = +r.date.slice(0,4), m = +r.date.slice(5,7), d = +r.date.slice(8,10);
-    const wd = WDAY_KO[new Date(y, m-1, d).getDay()];
-    const tag = r.kind === 'term' ? '절기' : (r.kind === 'fest' ? '명절' : (r.kind === 'ob' ? '기념일' : '공휴일'));
+    const wd = wdayLabel(new Date(y, m-1, d).getDay());
+    const tag = T(r.kind === 'term' ? '절기' : (r.kind === 'fest' ? '명절' : (r.kind === 'ob' ? '기념일' : '공휴일')));
     parts.push(`<button class="sres lb k-${r.kind}" data-act="search-go" data-jump="day" data-val="${r.date}">
       <span class="sr-d">${y}.${pad(m)}.${pad(d)}</span>
       <span class="sr-w">(${wd})</span>
-      <span class="sr-l">${esc(r.label)}</span>
+      <span class="sr-l">${esc(trName(r.label))}</span>
       <span class="sr-r">${tag}</span>
     </button>`);
   });
   (rems||[]).forEach(h=>{
     const y = +h.date.slice(0,4), m = +h.date.slice(5,7), d = +h.date.slice(8,10);
-    const wd = WDAY_KO[new Date(y, m-1, d).getDay()];
+    const wd = wdayLabel(new Date(y, m-1, d).getDay());
     parts.push(`<button class="sres rm" data-act="search-go" data-jump="day" data-val="${h.date}">
       <span class="sr-d">${y !== S.year ? `<span class="sr-y">${y}</span>` : ''}${pad(m)}.${pad(d)}</span>
       <span class="sr-w">(${wd})</span>
@@ -1884,7 +2150,7 @@ function searchResultsHTML(raw){
   });
   (dds||[]).forEach(h=>{
     const y = +h.date.slice(0,4), m = +h.date.slice(5,7), d = +h.date.slice(8,10);
-    const wd = WDAY_KO[new Date(y, m-1, d).getDay()];
+    const wd = wdayLabel(new Date(y, m-1, d).getDay());
     parts.push(`<button class="sres dd" data-act="search-go" data-jump="day" data-val="${h.date}">
       <span class="sr-d">${y !== S.year ? `<span class="sr-y">${y}</span>` : ''}${pad(m)}.${pad(d)}</span>
       <span class="sr-w">(${wd})</span>
@@ -1896,7 +2162,7 @@ function searchResultsHTML(raw){
   });
   hits.forEach(e=>{
     const y = +e.date.slice(0,4), m = +e.date.slice(5,7), d = +e.date.slice(8,10);
-    const wd = WDAY_KO[new Date(y, m-1, d).getDay()];
+    const wd = wdayLabel(new Date(y, m-1, d).getDay());
     const ink = calColorOf(calById(e.calendarId));
     const rep = repeatLabel(e);
     parts.push(`<button class="sres" data-act="search-go" data-jump="day" data-val="${e.date}">
@@ -1908,7 +2174,7 @@ function searchResultsHTML(raw){
       ${rep ? `<span class="sr-r">${rep}</span>` : ''}
     </button>`);
   });
-  if(!jumps.length && !labels.length && !(rems||[]).length && !(dds||[]).length && !hits.length) parts.push(`<div class="sr-empty">${esc(q)}에 맞는 일정·공휴일·절기·remember·d-day가 없습니다.</div>`);
+  if(!jumps.length && !labels.length && !(rems||[]).length && !(dds||[]).length && !hits.length) parts.push(`<div class="sr-empty">${esc(T('{q}에 맞는 일정·공휴일·절기·remember·d-day가 없습니다.',{q}))}</div>`);
   return parts.join('');
 }
 function openSearchUI(){
@@ -1930,15 +2196,21 @@ function paintSearchResults(){
   if(box){ box.innerHTML = searchResultsHTML(searchQ); box.hidden = !String(searchQ).trim(); box.scrollTop = 0; }
   if(cl) cl.hidden = !String(searchQ).trim();
 }
-function fmtTime(t){ if(!t) return ''; const [h,mi]=t.split(':'); const H=+h; const ap=H<12?'오전':'오후'; const hh=H%12===0?12:H%12; return `${ap} ${hh}:${mi}`; }
+/* 오전 9:30 on the Korean paper, 9:30 am on the English one */
+function fmtTime(t){
+  if(!t) return '';
+  const [h,mi]=t.split(':'); const H=+h;
+  const am = H < 12, hh = H%12===0?12:H%12;
+  return isEN() ? `${hh}:${mi} ${am?'am':'pm'}` : `${am?'오전':'오후'} ${hh}:${mi}`;
+}
 function timeAgo(ts){
   if(!ts) return '';
   const d = Math.floor((Date.now()-ts)/60000);
-  if(d<1) return '방금';
-  if(d<60) return `${d}분 전`;
+  if(d<1) return T('방금');
+  if(d<60) return T('{n}분 전',{n:d});
   const h = Math.floor(d/60);
-  if(h<24) return `${h}시간 전`;
-  return `${Math.floor(h/24)}일 전`;
+  if(h<24) return T('{n}시간 전',{n:h});
+  return T('{n}일 전',{n:Math.floor(h/24)});
 }
 function fmtDateTime(ts){
   if(!ts) return '';
@@ -2061,7 +2333,7 @@ const HOLIDAY_CAL_ID = 'ko.south_korea#holiday@group.v.calendar.google.com';
 const BACKUP_DOC_NAME = 'Monthly Planner 백업';
 const LEGACY_BACKUP_DOC_NAME = '27 Monthly Planner 백업';
 const DOC_MIME = 'application/vnd.google-apps.document';
-const AUTH_FAIL_MSG = '오프라인 상태이거나 Google 인증을 불러올 수 없습니다.';
+const AUTH_FAIL_MSG = () => T('오프라인 상태이거나 Google 인증을 불러올 수 없습니다.');
 
 let gToken = null;                                       /* {access_token, expires_at} */
 
@@ -2100,7 +2372,7 @@ function clearToken(){
 async function ensureGoogleToken(opts){
   opts = opts || {};
   if(!navigator.onLine){
-    toast(AUTH_FAIL_MSG);
+    toast(AUTH_FAIL_MSG());
     const err = new Error('offline'); err.toasted = true; throw err;
   }
   if(!opts.force){
@@ -2108,7 +2380,7 @@ async function ensureGoogleToken(opts){
     if(t) return t.access_token;
   }
   if(!(await gisWait())){
-    toast(AUTH_FAIL_MSG);
+    toast(AUTH_FAIL_MSG());
     const err = new Error('gis_unavailable'); err.toasted = true; throw err;
   }
   const prompt = opts.prompt !== undefined ? opts.prompt : (S.google.connected ? '' : 'consent');
@@ -2126,7 +2398,7 @@ async function ensureGoogleToken(opts){
         callback: resp => {
           if(settled) return;
           if(!resp || resp.error || !resp.access_token){
-            const msg = (resp && (resp.error_description || resp.error)) || 'Google 인증에 실패했습니다';
+            const msg = (resp && (resp.error_description || resp.error)) || T('Google 인증에 실패했습니다');
             toast(msg); return fail(msg, true);
           }
           settled = true; clearTimeout(timer);
@@ -2137,11 +2409,11 @@ async function ensureGoogleToken(opts){
         error_callback: err => {
           const type = (err && err.type) || 'gis_error';
           const msg = /popup_closed|popup_failed_to_open/.test(type)
-            ? 'Google 로그인 창이 닫혔습니다.' : AUTH_FAIL_MSG;
+            ? T('Google 로그인 창이 닫혔습니다.') : AUTH_FAIL_MSG();
           toast(msg); fail(type, true);
         }
       });
-      timer = setTimeout(()=>fail('Google 인증 응답이 없습니다. 다시 시도해 주세요.', true), 120000);
+      timer = setTimeout(()=>fail(T('Google 인증 응답이 없습니다. 다시 시도해 주세요.'), true), 120000);
       client.requestAccessToken(prompt ? {prompt} : {});
     }catch(e){ fail(e && e.message ? e.message : String(e)); }
   });
@@ -2181,7 +2453,7 @@ async function connectGoogleAccount(opts){
       /* the stored google ids belong to the previous account's calendar */
       S.events.forEach(e=>{ if(e.googleId) e.googleId = null; });
       S.google.calendars = [];                 /* and so does the calendar list */
-      toast('Google 계정이 바뀌었습니다 · 새 계정 기준으로 다시 맞춥니다');
+      toast(T('Google 계정이 바뀌었습니다 · 새 계정 기준으로 다시 맞춥니다'));
     }
     S.google.account = email;
   }
@@ -2194,7 +2466,7 @@ async function googleSwitchAccount(){
   try{
     await connectGoogleAccount({switch:true});
     render();
-    if(S.google.account) toast(`동기화 계정 · ${S.google.account}`);
+    if(S.google.account) toast(T('동기화 계정 · {acct}',{acct:S.google.account}));
   }catch(err){ googleError(err); }
 }
 
@@ -2203,14 +2475,14 @@ function googleError(err){
   const msg = String(err.message || err);
   if(err.status === 401){
     clearToken();
-    toast('Google 인증이 만료되었습니다. 다시 연결해 주세요.');
+    toast(T('Google 인증이 만료되었습니다. 다시 연결해 주세요.'));
     return;
   }
   if(/Failed to fetch|NetworkError|Load failed/i.test(msg)){
-    toast('네트워크 문제로 Google에 연결하지 못했습니다.');
+    toast(T('네트워크 문제로 Google에 연결하지 못했습니다.'));
     return;
   }
-  toast('Google 연동 실패 · ' + msg);
+  toast(T('Google 연동 실패 · {msg}',{msg}));
 }
 
 /* ---------- Google Calendar: two-way, one calendar or several ---------- */
@@ -2298,7 +2570,7 @@ function openCalColorPop(cid, anchor){
 const calInk = cid => { const col = calColorOf(calById(cid)); return col ? ` style="color:${col}"` : ''; };
 function calName(cid){
   const c = calById(cid);
-  return c ? (c.primary ? '기본 달력' : (c.summary || '')) : '';
+  return c ? (c.primary ? T('기본 달력') : (c.summary || '')) : '';
 }
 function eventReadOnly(ev){
   const c = calById(eventCalId(ev));
@@ -2374,7 +2646,7 @@ function yearRange(year){
   };
 }
 function googleEventBody(e){
-  const body = {summary: e.title || '(제목 없음)'};
+  const body = {summary: e.title || T('제목 없음')};
   if(e.time){
     const [h, mi] = e.time.split(':').map(Number);
     const end = new Date(`${e.date}T${pad(h)}:${pad(mi)}:00`);
@@ -2418,7 +2690,7 @@ async function deleteEventEverywhere(ev){
   if(!token) return;
   try{
     await googleFetch(`${calEventsUrl(ev.calendarId)}/${encodeURIComponent(ev.googleId)}`, token, {method:'DELETE'});
-    toast('Google Calendar에서도 삭제했습니다');
+    toast(T('Google Calendar에서도 삭제했습니다'));
   }catch(err){
     if(err.status === 401) clearToken();
     else if(err.status !== 404 && err.status !== 410) googleError(err);
@@ -2453,7 +2725,7 @@ async function loadGoogleHolidays(token, year){
 }
 async function calendarSync(){
   if(syncBusy) return;
-  if(!navigator.onLine){ toast(AUTH_FAIL_MSG); return; }
+  if(!navigator.onLine){ toast(AUTH_FAIL_MSG()); return; }
   syncBusy = true; render();
   let pushed = 0, pulled = 0, failed = 0, holCount = 0, calErrors = 0;
   try{
@@ -2517,7 +2789,12 @@ async function calendarSync(){
     S.google.connected = true;
     S.google.lastSync = Date.now();
     persist(true);
-    toast(`동기화 완료 · 올림 ${pushed} · 받음 ${pulled}${ids.length > 1 ? ` · 달력 ${ids.length}` : ''}${failed ? ` · 실패 ${failed}` : ''}${calErrors ? ` · 달력 ${calErrors}개 못 읽음` : ''}${holCount ? ` · 공휴일 ${holCount}일` : ''}`);
+    const bits = [T('동기화 완료'), T('올림 {n}',{n:pushed}), T('받음 {n}',{n:pulled})];
+    if(ids.length > 1) bits.push(T('달력 {n}',{n:ids.length}));
+    if(failed) bits.push(T('실패 {n}',{n:failed}));
+    if(calErrors) bits.push(T('달력 {n}개 못 읽음',{n:calErrors}));
+    if(holCount) bits.push(T('공휴일 {n}일',{n:holCount}));
+    toast(bits.join(' · '));
   }catch(err){
     googleError(err);
   }finally{
@@ -2566,8 +2843,8 @@ function backupScheduleRows(){
   return rows;
 }
 function repeatTag(rep, n){
-  if(rep === 'days') return `${(n >= 1 && n <= 365) ? Math.round(n) : DAYS_REPEAT_DEFAULT}일마다`;
-  return rep==='weekly' ? '매주' : rep==='monthly' ? '매월' : rep==='yearly' ? '매년' : '';
+  if(rep === 'days') return T('{n}일마다',{n:(n >= 1 && n <= 365) ? Math.round(n) : DAYS_REPEAT_DEFAULT});
+  return rep==='weekly' ? T('매주') : rep==='monthly' ? T('매월') : rep==='yearly' ? T('매년') : '';
 }
 /* the backup text and its preview list the same memos and months, newest first */
 function memosNewest(kind){ return S.memos.filter(m=>memoKind(m)===kind).sort((a,b)=>b.updated-a.updated); }
@@ -2575,11 +2852,11 @@ function backupMonths(rows){ return Object.keys(rows).map(Number).sort((a,b)=>a-
 function backupDocText(){
   const sc = backupScopeState();
   const lines = [];
-  lines.push(`${S.year} MONTHLY PLANNER — 백업`);
-  lines.push(`생성 ${new Date().toLocaleString('ko-KR')}`);
+  lines.push(T('{y} MONTHLY PLANNER — 백업',{y:S.year}));
+  lines.push(T('생성 {d}',{d:new Date().toLocaleString(isEN()?'en-US':'ko-KR')}));
   lines.push('');
   if(sc.schedule){
-    lines.push('1. 월별 일정');
+    lines.push(T('1. 월별 일정'));
     const rows = backupScheduleRows();
     const months = backupMonths(rows);
     if(months.length) months.forEach(m=>{
@@ -2587,12 +2864,15 @@ function backupDocText(){
       rows[m].forEach(r=>{
         const tag = r.repeat !== 'none' ? ` (${repeatTag(r.repeat, r.repeatDays)})` : '';
         /* the 회차 she removed with 이 날만 travel with the series, so a restore
-           keeps them out of the month instead of bringing them back */
-        const skip = (r.skipDates && r.skipDates.length) ? ` [건너뜸 ${r.skipDates.join(',')}]` : '';
-        lines.push(`· ${+r.date.slice(8,10)}일 ${r.time ? r.time + ' ' : ''}${r.title}${tag}${skip}`);
+           keeps them out of the month instead of bringing them back. An English
+           Doc writes the day as 12/08 and the mark as [skipped …]; the parser
+           reads both languages either way. */
+        const skip = (r.skipDates && r.skipDates.length) ? ` [${isEN()?'skipped':'건너뜸'} ${r.skipDates.join(',')}]` : '';
+        const when = isEN() ? `${+r.date.slice(5,7)}/${+r.date.slice(8,10)}` : `${+r.date.slice(8,10)}일`;
+        lines.push(`· ${when} ${r.time ? r.time + ' ' : ''}${r.title}${tag}${skip}`);
       });
     });
-    else lines.push('(없음)');
+    else lines.push(T('(없음)'));
     lines.push('');
   }
   const notes = memosNewest('note');
@@ -2601,9 +2881,9 @@ function backupDocText(){
     lines.push('2. memo');
     if(notes.length) notes.forEach(m=>{
       lines.push(`◆ ${m.title}`);
-      lines.push(m.text || '(비어 있음)');
+      lines.push(m.text || T('(비어 있음)'));
       lines.push('');
-    }); else lines.push('(없음)');
+    }); else lines.push(T('(없음)'));
   }
   if(sc.check){
     lines.push('3. check');
@@ -2612,16 +2892,16 @@ function backupDocText(){
       lines.push(`◆ ${m.title} (${c.done}/${c.total})`);
       (m.items || []).forEach(it=>lines.push(`${it.done ? '☑' : '☐'} ${it.text}`));
       lines.push('');
-    }); else lines.push('(없음)');
+    }); else lines.push(T('(없음)'));
   }
   if(sc.remember){
     lines.push('4. remember');
     const days = remembersSorted();
     if(days.length) days.forEach(r=>{
       /* 음 for a lunar day, 음윤 for one kept in a leap month */
-      const mark = r.lunar ? (r.leap ? '음윤 ' : '음 ') : '';
+      const mark = r.lunar ? T(r.leap ? '음윤 ' : '음 ') : '';
       lines.push(`· ${mark}${pad(r.month)}.${pad(r.day)}  ${r.title}`);
-    }); else lines.push('(없음)');
+    }); else lines.push(T('(없음)'));
     lines.push('');
   }
   if(sc.dday){
@@ -2630,9 +2910,9 @@ function backupDocText(){
     if(days.length) days.forEach(dd=>{
       /* the target date in full, then how it counts and whether it rides beside
          the month number — a restore keeps both */
-      const tag = [dd.mode === 1 ? '1일부터' : '0일부터', dd.pinned ? '상단' : null].filter(Boolean).join(' · ');
+      const tag = [T(dd.mode === 1 ? '1일부터' : '0일부터'), dd.pinned ? T('상단') : null].filter(Boolean).join(' · ');
       lines.push(`· ${ddayWhen(dd)}  ${dd.title}  (${tag})`);
-    }); else lines.push('(없음)');
+    }); else lines.push(T('(없음)'));
     lines.push('');
   }
   return lines.join('\n').replace(/\n{3,}/g, '\n\n');
@@ -2653,7 +2933,8 @@ function parseBackupDoc(raw){
        (1. 올해의 목표 · 2. 월별 일정 · 3. memo · 4. check) restores just as
        well as today's (1. 월별 일정 · 2. memo · 3. check) */
     if(/^(?:\d+\.\s*)?올해의\s*목표/.test(head)){ flush(); sec = 1; continue; }
-    if(/^(?:\d+\.\s*)?월별\s*일정/.test(head)){ flush(); sec = 2; month = 0; continue; }
+    /* `1. 월별 일정` in Korean, `1. Schedule` in the English Doc */
+    if(/^(?:\d+\.\s*)?(?:월별\s*일정|schedule)$/i.test(head)){ flush(); sec = 2; month = 0; continue; }
     if(/^(?:\d+\.\s*)?memo$/i.test(head)){ flush(); sec = 3; continue; }
     if(/^(?:\d+\.\s*)?check$/i.test(head)){ flush(); sec = 4; continue; }
     if(/^(?:\d+\.\s*)?remember$/i.test(head)){ flush(); sec = 5; out.sawRemember = true; continue; }
@@ -2666,7 +2947,9 @@ function parseBackupDoc(raw){
         if(idx >= 0) month = idx + 1;
         continue;
       }
-      const me = line.match(/^\s*[·•]\s*(\d{1,2})일\s*(?:(\d{1,2}:\d{2})\s*)?(.+?)\s*$/);
+      /* `· 15일 09:30 …` (Korean) or `· 12/15 09:30 …` (English) */
+      const me = line.match(/^\s*[·•]\s*(\d{1,2})일\s*(?:(\d{1,2}:\d{2})\s*)?(.+?)\s*$/) ||
+                 line.match(/^\s*[·•]\s*(?:\d{1,2}\/)?(\d{1,2})\s+(?:(\d{1,2}:\d{2})\s*)?(.+?)\s*$/);
       if(me && month){
         const day = Number(me[1]);
         if(day >= 1 && day <= 31){
@@ -2674,16 +2957,21 @@ function parseBackupDoc(raw){
           /* [건너뜸 2026-12-08,2026-12-15] — the 회차 removed from the series.
              Read before the repeat tag, because it sits at the end of the line. */
           let skipDates = [];
-          const sk = title.match(/\s*\[건너뜸\s*([^\]]*)\]\s*$/);
+          const sk = title.match(/\s*\[(?:건너뜸|skipped)\s*([^\]]*)\]\s*$/i);
           if(sk){
             skipDates = sk[1].split(/[,\s]+/).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d));
             title = title.slice(0, sk.index).trim();
           }
           let repeat = 'none', repeatDays = 0;
-          const tag = title.match(/\s*\((매주|매월|매년|(\d{1,3})일마다)\)$/);
+          const tag = title.match(/\s*\((매주|매월|매년|(\d{1,3})일마다)\)$/) ||
+                      title.match(/\s*\((weekly|monthly|yearly|every\s+(\d{1,3})\s+days)\)$/i);
           if(tag){
             if(tag[2]){ repeat = 'days'; repeatDays = Math.min(365, Math.max(1, Number(tag[2]))); }
-            else repeat = tag[1] === '매주' ? 'weekly' : tag[1] === '매월' ? 'monthly' : 'yearly';
+            else {
+              const w = String(tag[1]).toLowerCase();
+              repeat = (w === '매주' || w === 'weekly') ? 'weekly'
+                     : (w === '매월' || w === 'monthly') ? 'monthly' : 'yearly';
+            }
             title = title.slice(0, tag.index).trim();
           }
           out.events.push({
@@ -2711,11 +2999,12 @@ function parseBackupDoc(raw){
     if(sec === 5){
       /* · 03.15  별이 기일 · · 음 08.15  할머니 생신 — the marker is read first,
          so a title may start with anything */
-      const mr = line.match(/^\s*[·•]\s*(음윤|음)?\s*(\d{1,2})\.(\d{1,2})\s+(.+?)\s*$/);
+      const mr = line.match(/^\s*[·•]\s*(음윤|음|lunar leap|lunar)?\s*(\d{1,2})\.(\d{1,2})\s+(.+?)\s*$/i);
       if(mr){
         const month = Number(mr[2]), day = Number(mr[3]);
+        const mark = String(mr[1] || '').toLowerCase();
         if(month >= 1 && month <= 12 && day >= 1 && day <= 31)
-          out.remembers.push({id:uid(), month, day, lunar:!!mr[1], leap: mr[1] === '음윤', title: mr[4].trim()});
+          out.remembers.push({id:uid(), month, day, lunar:!!mark, leap: mark === '음윤' || mark === 'lunar leap', title: mr[4].trim()});
       }
       continue;
     }
@@ -2727,9 +3016,9 @@ function parseBackupDoc(raw){
         const y = Number(md[1]), mo = Number(md[2]), da = Number(md[3]);
         let title = md[4].trim(), mode = 0, pinned = false;
         const tag = title.match(/\(([^()]*)\)\s*$/);
-        if(tag && /일부터|상단/.test(tag[1])){
-          mode = /1일부터/.test(tag[1]) ? 1 : 0;
-          pinned = /상단/.test(tag[1]);
+        if(tag && /일부터|상단|from day|pinned/i.test(tag[1])){
+          mode = /1일부터|from day 1/i.test(tag[1]) ? 1 : 0;
+          pinned = /상단|pinned/i.test(tag[1]);
           title = title.slice(0, tag.index).trim();
         }
         if(title && y >= 1900 && y <= 2200 && mo >= 1 && mo <= 12 &&
@@ -2811,34 +3100,34 @@ async function readDocText(token, docId){
 }
 
 async function docsBackup(){
-  if(!backupScopeAny()){ toast('백업할 카테고리를 하나 이상 선택하세요'); return; }
+  if(!backupScopeAny()){ toast(T('백업할 카테고리를 하나 이상 선택하세요')); return; }
   const btn = document.getElementById('backup-btn');
-  const busy = on =>{ if(!btn) return; btn.disabled = on; btn.textContent = on ? '저장 중…' : 'Drive에 저장'; };
+  const busy = on =>{ if(!btn) return; btn.disabled = on; btn.textContent = on ? T('저장 중…') : T('Drive에 저장'); };
   busy(true);
   try{
     const token = await connectGoogleAccount({});
     const docId = await resolveBackupDoc(token, true);
-    if(!docId) throw new Error('백업 문서를 만들지 못했습니다');
+    if(!docId) throw new Error(T('백업 문서를 만들지 못했습니다'));
     await writeDocBody(token, docId, backupDocText());
     S.docId = docId;
     S.lastBackup = Date.now();
     persist(true);
     openBackup = true; renderModal(); render();
-    toast('Google Docs에 백업했습니다');
+    toast(T('Google Docs에 백업했습니다'));
   }catch(err){
     googleError(err);
     busy(false);
   }
 }
 async function docsRestore(){
-  if(!backupScopeAny()){ toast('복원할 카테고리를 하나 이상 선택하세요'); return; }
+  if(!backupScopeAny()){ toast(T('복원할 카테고리를 하나 이상 선택하세요')); return; }
   const btn = document.querySelector('[data-act="backup-restore"]');
-  const busy = on =>{ if(!btn) return; btn.disabled = on; btn.textContent = on ? '복원 중…' : 'Docs에서 복원'; };
+  const busy = on =>{ if(!btn) return; btn.disabled = on; btn.textContent = on ? T('복원 중…') : T('Docs에서 복원'); };
   busy(true);
   try{
     const token = await connectGoogleAccount({});
     const docId = await resolveBackupDoc(token, false);
-    if(!docId) throw new Error('백업 문서를 찾지 못했습니다. 먼저 Drive에 저장해 주세요.');
+    if(!docId) throw new Error(T('백업 문서를 찾지 못했습니다. 먼저 Drive에 저장해 주세요.'));
     const parsed = parseBackupDoc(await readDocText(token, docId));
     const sc = backupScopeState();
     const incomingMemos = parsed.memos.filter(m=> memoKind(m)==='note' ? sc.memo : sc.check);
@@ -2851,7 +3140,7 @@ async function docsRestore(){
     const keepDds = (sc.dday && parsed.sawDday) ? parsed.ddays : null;
     if(!parsed.events.length && !parsed.memos.length && !(parsed.sawRemember && parsed.remembers.length)
        && !(parsed.sawDday && parsed.ddays.length)){
-      toast('백업 문서에 복원할 내용이 없습니다');
+      toast(T('백업 문서에 복원할 내용이 없습니다'));
       busy(false);
       return;
     }
@@ -2875,11 +3164,11 @@ async function docsRestore(){
     persist(true);
     openBackup = false; renderModal(); render();
     const parts = [];
-    if(keepEvents) parts.push(`일정 ${keepEvents.length}`);
-    if(sc.memo || sc.check) parts.push(`메모 ${incomingMemos.length}`);
+    if(keepEvents) parts.push(T('일정 {n}',{n:keepEvents.length}));
+    if(sc.memo || sc.check) parts.push(T('메모 {n}',{n:incomingMemos.length}));
     if(keepRems) parts.push(`remember ${keepRems.length}`);
     if(keepDds) parts.push(`d-day ${keepDds.length}`);
-    toast(`Docs에서 복원했습니다 · ${parts.join(' · ')}`);
+    toast(T('Docs에서 복원했습니다') + ' · ' + parts.join(' · '));
   }catch(err){
     googleError(err);
     busy(false);
@@ -2926,9 +3215,9 @@ async function autoBackupRun(){
   }
 }
 function autoStatusText(){
-  if(!S.google || !S.google.connected) return 'Google을 연결하면 자동 백업됩니다';
-  if(!S.autoBackupAt) return '자동 백업 켜짐 · 일정이나 메모를 고치면 저장됩니다';
-  return '자동 백업 · ' + timeAgo(S.autoBackupAt) + ' · Google Docs';
+  if(!S.google || !S.google.connected) return T('Google을 연결하면 자동 백업됩니다');
+  if(!S.autoBackupAt) return T('자동 백업 켜짐 · 일정이나 메모를 고치면 저장됩니다');
+  return T('자동 백업 · {t} · Google Docs',{t:timeAgo(S.autoBackupAt)});
 }
 function paintAutoStatus(){
   const el = document.getElementById('autostatus');
@@ -2959,6 +3248,7 @@ let monthQuote = pickQuote();
 
 function render(){
   document.documentElement.dataset.theme = S.theme;
+  applyLang();
   syncPaper();
   applyPrefs();
   if(R.view==='cover'){ app.innerHTML = renderCover(); }
@@ -2983,7 +3273,7 @@ function renderNav(){
       const n=i+1;
       return `<button data-act="month" data-val="${n}" class="${activeMonth===n?'on':''}">${m}</button>`;
     }).join('')}</div>
-    <button class="iconbtn" data-act="nav-memo" aria-label="메모" title="메모">${ICO.memo}</button>
+    <button class="iconbtn" data-act="nav-memo" aria-label="${T('메모')}" title="${T('메모')}">${ICO.memo}</button>
   </div></nav>`;
 }
 
@@ -2995,21 +3285,21 @@ function onTodayMonth(){
 }
 function renderYearBar(){
   const monthMode = R.view === 'monthly';
-  const prev = monthMode ? '이전 달' : '이전 연도';
-  const next = monthMode ? '다음 달' : '다음 연도';
+  const prev = T(monthMode ? '이전 달' : '이전 연도');
+  const next = T(monthMode ? '다음 달' : '다음 연도');
   /* today appears only away from today's month; its hidden twin keeps < 2026 >
      exactly where it sat when the button is gone */
   const away = !onTodayMonth();
-  return `<footer class="yearbar" role="group" aria-label="연도 · 월 이동">
-    <button class="fab homefab" id="homefab" data-act="home" aria-label="표지로 돌아가기" title="표지">${ICO.home}</button>
+  return `<footer class="yearbar" role="group" aria-label="${T('연도 · 월 이동')}">
+    <button class="fab homefab" id="homefab" data-act="home" aria-label="${T('표지로 돌아가기')}" title="${T('표지')}">${ICO.home}</button>
     <div class="yb-switch">
       ${away ? '<span class="yb-today ghost" aria-hidden="true">today</span>' : ''}
       <button class="yb-step" data-act="yb-prev" aria-label="${prev}" title="${prev}">‹</button>
-      <button class="yb-year" data-act="year-pick" role="button" aria-haspopup="dialog" aria-label="${S.year}년, 연도 선택">${S.year}</button>
+      <button class="yb-year" data-act="year-pick" role="button" aria-haspopup="dialog" aria-label="${T('{y}년, 연도 선택',{y:S.year})}">${S.year}</button>
       <button class="yb-step" data-act="yb-next" aria-label="${next}" title="${next}">›</button>
-      ${away ? '<button class="yb-today" data-act="today" aria-label="이번 달로 돌아가기" title="이번 달로">today</button>' : ''}
+      ${away ? `<button class="yb-today" data-act="today" aria-label="${T('이번 달로 돌아가기')}" title="${T('이번 달로')}">today</button>` : ''}
     </div>
-    <button class="fab" id="fab" data-act="palette" aria-label="테마 변경" title="테마 변경"></button>
+    <button class="fab" id="fab" data-act="palette" aria-label="${T('테마 변경')}" title="${T('테마 변경')}"></button>
   </footer>`;
 }
 
@@ -3033,9 +3323,9 @@ function renderCover(){
     <div class="cover-bottom">
       <div class="swatches">${THEMES.map(t=>`<button class="sw ${S.theme===t.id?'on':''}" data-act="theme" data-val="${t.id}" title="${t.name}" style="background:${swatchColor(t.id)}"></button>`).join('')}</div>
       <div class="cover-yearsw">
-        <button data-act="year" data-val="-1" aria-label="이전 연도">‹</button>
-        <button data-act="year-pick" class="ysw-year" aria-label="연도 선택" aria-haspopup="dialog">${S.year}</button>
-        <button data-act="year" data-val="1" aria-label="다음 연도">›</button>
+        <button data-act="year" data-val="-1" aria-label="${T('이전 연도')}">‹</button>
+        <button data-act="year-pick" class="ysw-year" aria-label="${T('연도 선택')}" aria-haspopup="dialog">${S.year}</button>
+        <button data-act="year" data-val="1" aria-label="${T('다음 연도')}">›</button>
       </div>
       <div class="enter-hint">tap to open</div>
     </div>
@@ -3244,7 +3534,7 @@ function remembersOn(ds){
   return (S.remembers||[]).filter(r=>rememberSolarOn(r, y) === ds);
 }
 function rememberLabel(r){
-  return (r.lunar ? (r.leap ? '음윤 ' : '음 ') : '') + pad(r.month) + '.' + pad(r.day);
+  return (r.lunar ? T(r.leap ? '음윤 ' : '음 ') : '') + pad(r.month) + '.' + pad(r.day);
 }
 function remembersSorted(){
   return (S.remembers||[]).slice().sort((a,b)=> (a.month - b.month) || (a.day - b.day) ||
@@ -3370,7 +3660,7 @@ function dayTag(ds, hol){
   const term = solarTerm(ds);
   if(term) return {cls:'st', full:term, short:term};
   if(l && !l.leap && LUNAR_FIVE.includes(l.d))
-    return {cls:'ld', full:'음 ' + l.m + '.' + l.d, short:l.m + '.' + l.d};
+    return {cls:'ld', full:T('음 {m}.{d}',{m:l.m,d:l.d}), short:l.m + '.' + l.d};
   return null;
 }
 
@@ -3435,10 +3725,11 @@ function renderMonthly(){
     const ccls = cls + (marked > 3 ? ' more4' : '');
     const l = prefOn('lunar') ? lunarDate(ds) : null;
     const obs = observanceOn(ds);
-    const title = [hol, (obs && !hol) ? obs[0] : null, l ? '음력 ' + l.m + '.' + l.d : null,
+    const title = [hol ? trName(hol) : null, (obs && !hol) ? trName(obs[0]) : null,
+                   l ? T('음력 {m}.{d}',{m:l.m,d:l.d}) : null,
                    rms.length ? rms.map(r=>r.title).join(' · ') : null,
                    dds.length ? dds.map(d=>`${d.title} ${ddayLabel(d)}`).join(' · ') : null].filter(Boolean).join(' · ');
-    const tagHTML = tag ? `<span class="ltag ${tag.cls}"><span class="f">${esc(tag.full)}</span><span class="s">${esc(tag.short)}</span></span>` : '';
+    const tagHTML = tag ? `<span class="ltag ${tag.cls}"><span class="f">${esc(trName(tag.full))}</span><span class="s">${esc(trName(tag.short,true))}</span></span>` : '';
     cells.push(`<div class="${ccls}" data-act="open-day" data-val="${ds}"${title?` title="${esc(title)}"`:''}><div class="dnum${dcls}"><span class="dnum-n">${day}${pen}</span>${tagHTML}</div><div class="evts">${lines}</div>${more}</div>`);
   }
   const weeks = [];
@@ -3456,12 +3747,12 @@ function renderMonthly(){
       ${pinnedDdayHTML()}
     </div>
     <div class="mtools">
-      <button class="msbtn" data-act="search-open" aria-label="검색" aria-haspopup="dialog" title="검색">
+      <button class="msbtn" data-act="search-open" aria-label="${T('검색')}" aria-haspopup="dialog" title="${T('검색')}">
         <svg class="mag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.6" cy="10.6" r="6.4"/><path d="M15.4 15.4 20 20"/></svg>
       </button>
-      <div class="wkstart" role="radiogroup" aria-label="주 시작 요일">
-        <label title="월요일 시작"><input type="radio" name="wkstart" value="m" data-act="wkstart" ${ws==='m'?'checked':''}><span>m</span></label>
-        <label title="일요일 시작"><input type="radio" name="wkstart" value="s" data-act="wkstart" ${ws==='s'?'checked':''}><span>s</span></label>
+      <div class="wkstart" role="radiogroup" aria-label="${T('주 시작 요일')}">
+        <label title="${T('월요일 시작')}"><input type="radio" name="wkstart" value="m" data-act="wkstart" ${ws==='m'?'checked':''}><span>m</span></label>
+        <label title="${T('일요일 시작')}"><input type="radio" name="wkstart" value="s" data-act="wkstart" ${ws==='s'?'checked':''}><span>s</span></label>
       </div>
     </div>
   </div>
@@ -3499,9 +3790,9 @@ function renderYearly(){
   <div class="yhead-row">
     <div class="ytitle">Yearly<small>${y}</small></div>
     <div class="legend">
-      <span><i class="wd sat"></i>토요일</span>
-      <span><i class="wd sun"></i>일요일</span>
-      <span><i style="width:11px;height:1.5px;background:rgba(var(--ink-rgb),.45);display:block"></i>일정</span>
+      <span><i class="wd sat"></i>${T('토요일')}</span>
+      <span><i class="wd sun"></i>${T('일요일')}</span>
+      <span><i style="width:11px;height:1.5px;background:rgba(var(--ink-rgb),.45);display:block"></i>${T('일정')}</span>
     </div>
   </div>
   <div class="ywrap">
@@ -3544,17 +3835,17 @@ function memoTabsHTML(tab, act, withOptions){
 }
 function memoRowsHTML(list, sel, openAct, delAct){
   return list.map(m=>`<div class="mrow ${sel&&sel.id===m.id?'on':''}" data-act="${openAct}" data-val="${m.id}" data-q="${esc(noteSearchText(m))}">
-          <div class="mt">${esc(m.title||'제목 없음')}</div>
+          <div class="mt">${esc(m.title||T('제목 없음'))}</div>
           <div class="mm">${memoKind(m)==='check'?`<span class="tpl">${checkCounts(m).done}/${checkCounts(m).total}</span><span>·</span>`:''}<span>${fmtDateTime(m.updated)}</span></div>
-          <button class="mx" data-act="${delAct}" data-val="${m.id}" aria-label="삭제">×</button>
+          <button class="mx" data-act="${delAct}" data-val="${m.id}" aria-label="${T('삭제')}">×</button>
         </div>`).join('');
 }
 function memoSideHTML(tab, memo, acts){
   return `<aside class="side">
       <div class="msearch" data-act="msearch-focus">
         <svg class="mag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.6" cy="10.6" r="6.4"/><path d="M15.4 15.4 20 20"/></svg>
-        <input class="search" placeholder="" data-act="search" aria-label="검색" autocomplete="off" spellcheck="false">
-        <button class="sx" data-act="search-clear" aria-label="검색어 지우기" hidden>×</button>
+        <input class="search" placeholder="" data-act="search" aria-label="${T('검색')}" autocomplete="off" spellcheck="false">
+        <button class="sx" data-act="search-clear" aria-label="${T('검색어 지우기')}" hidden>×</button>
       </div>
       <button class="newmemo" data-act="${acts.new}" data-val="${tab}">＋ new</button>
       <div class="mlist">${memoRowsHTML(tabMemos(tab), memo, acts.open, acts.del)}</div>
@@ -3598,8 +3889,8 @@ function rememberPanelHTML(){
   return `<div class="remember">
     <div class="msearch" data-act="msearch-focus">
       <svg class="mag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.6" cy="10.6" r="6.4"/><path d="M15.4 15.4 20 20"/></svg>
-      <input class="search" placeholder="" data-act="search" aria-label="검색" autocomplete="off" spellcheck="false">
-      <button class="sx" data-act="search-clear" aria-label="검색어 지우기" hidden>×</button>
+      <input class="search" placeholder="" data-act="search" aria-label="${T('검색')}" autocomplete="off" spellcheck="false">
+      <button class="sx" data-act="search-clear" aria-label="${T('검색어 지우기')}" hidden>×</button>
     </div>
     <button class="newmemo" data-act="rm-new">＋ new</button>
     <div class="rlist">${rememberRowsHTML()}</div>
@@ -3609,14 +3900,14 @@ function rememberPanelHTML(){
    the × — a tap on the row opens it in the Remember popup */
 function rememberRowsHTML(){
   return remembersSorted().map(r=>{
-    const yl = r.lunar ? `<span class="yl">${r.leap ? '음윤' : '음'}</span>` : '';
+    const yl = r.lunar ? `<span class="yl">${r.leap ? T('음윤') : T('음')}</span>` : '';
     const sol = r.lunar ? rememberSolarOn(r, S.year) : null;
     const meta = `${yl}${pad(r.month)}.${pad(r.day)}` +
       (sol ? `<span>·</span><span class="rsol">→ ${sol.slice(5).replace('-','.')}</span>` : '');
     return `<div class="mrow" data-act="rm-edit" data-val="${r.id}" data-q="${esc(rememberSearchText(r))}">
       <div class="mt">${esc(r.title)}</div>
       <div class="mm"><span class="rd">${meta}</span></div>
-      <button class="mx" data-act="rm-del" data-val="${r.id}" aria-label="삭제">×</button>
+      <button class="mx" data-act="rm-del" data-val="${r.id}" aria-label="${T('삭제')}">×</button>
     </div>`;
   }).join('');
 }
@@ -3644,20 +3935,20 @@ function renderRememberModal(){
     <div class="modal rmodal" data-stop="1" role="dialog" aria-modal="true" aria-label="remember">
       <div class="modal-h">
         <div><span class="d">Remember</span></div>
-        <button class="x" data-act="rm-close" aria-label="닫기">×</button>
+        <button class="x" data-act="rm-close" aria-label="${T('닫기')}">×</button>
       </div>
       <div class="rmline${m.bad === 'date' ? ' bad' : ''}">
-        <input class="rmdate" id="rm-date" data-act="rm-date" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" enterkeyhint="next" value="${esc(m.date)}" placeholder="MM/DD" aria-label="월과 일">
-        <div class="rmkind" role="radiogroup" aria-label="양력 · 음력">
-          <button class="rp" role="radio" aria-checked="${!m.lunar}" data-act="rm-kind" data-val="solar">양력</button>
-          <button class="rp" role="radio" aria-checked="${m.lunar}" data-act="rm-kind" data-val="lunar">음력</button>
+        <input class="rmdate" id="rm-date" data-act="rm-date" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" enterkeyhint="next" value="${esc(m.date)}" placeholder="MM/DD" aria-label="${T('월과 일')}">
+        <div class="rmkind" role="radiogroup" aria-label="${T('양력 · 음력')}">
+          <button class="rp" role="radio" aria-checked="${!m.lunar}" data-act="rm-kind" data-val="solar">${T('양력')}</button>
+          <button class="rp" role="radio" aria-checked="${m.lunar}" data-act="rm-kind" data-val="lunar">${T('음력')}</button>
         </div>
       </div>
       <div class="rmline${m.bad === 'title' ? ' bad' : ''}">
-        <input class="rmtitle" id="rm-title" data-act="rm-title-input" type="text" value="${esc(m.title)}" placeholder="기억할 날" aria-label="기억할 날" enterkeyhint="done">
+        <input class="rmtitle" id="rm-title" data-act="rm-title-input" type="text" value="${esc(m.title)}" placeholder="${T('기억할 날')}" aria-label="${T('기억할 날')}" enterkeyhint="done">
       </div>
       <div class="rmactions">
-        <button class="btn primary" data-act="rm-save">${m.id ? '저장' : '추가'}</button>
+        <button class="btn primary" data-act="rm-save">${T(m.id ? '저장' : '추가')}</button>
       </div>
     </div>
   </div>`;
@@ -3677,12 +3968,12 @@ function saveRemember(){
     renderModal();
     const f = document.getElementById(rmModal.bad === 'date' ? 'rm-date' : 'rm-title');
     if(f) f.focus();
-    toast(!d ? '날짜를 확인해 주세요' : '기억할 날을 적어 주세요');
+    toast(T(!d ? '날짜를 확인해 주세요' : '기억할 날을 적어 주세요'));
     return;
   }
   const same = (S.remembers||[]).some(r=>r.month===d.month && r.day===d.day &&
     !!r.lunar===!!rmModal.lunar && r.id!==rmModal.id && String(r.title||'')===text);
-  if(same){ toast('이미 있는 날이에요'); return; }
+  if(same){ toast(T('이미 있는 날이에요')); return; }
   const editing = !!rmModal.id;
   if(editing){
     const r = (S.remembers||[]).find(x=>x.id===rmModal.id);
@@ -3697,7 +3988,7 @@ function saveRemember(){
   }
   rmModal = null;
   persist(true); render();
-  toast(editing ? '고쳤습니다' : '추가했습니다');
+  toast(T(editing ? '고쳤습니다' : '추가했습니다'));
 }
 /* a remember row tapped in the Day Modal: the same popup, over the day it came
    from, so closing it puts her back on that day */
@@ -3743,8 +4034,8 @@ function ddayPanelHTML(){
   return `<div class="dday">
     <div class="msearch" data-act="msearch-focus">
       <svg class="mag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.6" cy="10.6" r="6.4"/><path d="M15.4 15.4 20 20"/></svg>
-      <input class="search" placeholder="" data-act="search" aria-label="검색" autocomplete="off" spellcheck="false">
-      <button class="sx" data-act="search-clear" aria-label="검색어 지우기" hidden>×</button>
+      <input class="search" placeholder="" data-act="search" aria-label="${T('검색')}" autocomplete="off" spellcheck="false">
+      <button class="sx" data-act="search-clear" aria-label="${T('검색어 지우기')}" hidden>×</button>
     </div>
     <button class="newmemo" data-act="dd-new">＋ new</button>
     <div class="rlist">${ddayRowsHTML()}</div>
@@ -3759,7 +4050,7 @@ function ddayRowsHTML(){
     return `<div class="mrow" data-act="dd-edit" data-val="${dd.id}" data-q="${esc(ddaySearchText(dd))}">
       <div class="mt">${esc(dd.title)}${pin}</div>
       <div class="mm"><span class="ddwhen">${ddayWhen(dd)}</span><span>·</span>${badge}</div>
-      <button class="mx" data-act="dd-del" data-val="${dd.id}" aria-label="삭제">×</button>
+      <button class="mx" data-act="dd-del" data-val="${dd.id}" aria-label="${T('삭제')}">×</button>
     </div>`;
   }).join('');
 }
@@ -3792,22 +4083,22 @@ function renderDdayModal(){
     <div class="modal ddmodal" data-stop="1" role="dialog" aria-modal="true" aria-label="d-day">
       <div class="modal-h">
         <div><span class="d">D-day</span></div>
-        <button class="x" data-act="dd-close" aria-label="닫기">×</button>
+        <button class="x" data-act="dd-close" aria-label="${T('닫기')}">×</button>
       </div>
       <div class="ddline${m.bad === 'date' ? ' bad' : ''}">
-        <input class="dddate" id="dd-date" data-act="dd-date" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" enterkeyhint="next" value="${esc(m.date)}" placeholder="2026.12.20" aria-label="디데이 날짜">
+        <input class="dddate" id="dd-date" data-act="dd-date" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" enterkeyhint="next" value="${esc(m.date)}" placeholder="2026.12.20" aria-label="${T('디데이 날짜')}">
       </div>
       <div class="ddline${m.bad === 'title' ? ' bad' : ''}">
-        <input class="ddtitle" id="dd-title" data-act="dd-title-input" type="text" value="${esc(m.title)}" placeholder="디데이 이름" aria-label="디데이 이름" enterkeyhint="done">
+        <input class="ddtitle" id="dd-title" data-act="dd-title-input" type="text" value="${esc(m.title)}" placeholder="${T('디데이 이름')}" aria-label="${T('디데이 이름')}" enterkeyhint="done">
       </div>
-      <div class="ddmode" role="radiogroup" aria-label="세는 방법">
-        <button class="rp" role="radio" aria-checked="${m.mode === 0}" data-act="dd-mode" data-val="zero">0일부터 (D-day)</button>
-        <button class="rp" role="radio" aria-checked="${m.mode === 1}" data-act="dd-mode" data-val="one">1일부터 (D+1)</button>
+      <div class="ddmode" role="radiogroup" aria-label="${T('세는 방법')}">
+        <button class="rp" role="radio" aria-checked="${m.mode === 0}" data-act="dd-mode" data-val="zero">${T('0일부터 (D-day)')}</button>
+        <button class="rp" role="radio" aria-checked="${m.mode === 1}" data-act="dd-mode" data-val="one">${T('1일부터 (D+1)')}</button>
       </div>
-      <label class="ddpin"><input type="checkbox" data-act="dd-pin" ${m.pinned ? 'checked' : ''}><span>상단 큰 숫자 옆에 표시</span></label>
+      <label class="ddpin"><input type="checkbox" data-act="dd-pin" ${m.pinned ? 'checked' : ''}><span>${T('상단 큰 숫자 옆에 표시')}</span></label>
       ${hint}
       <div class="ddactions">
-        <button class="btn primary" data-act="dd-save">${m.id ? '저장' : '추가'}</button>
+        <button class="btn primary" data-act="dd-save">${T(m.id ? '저장' : '추가')}</button>
       </div>
     </div>
   </div>`;
@@ -3827,11 +4118,11 @@ function saveDday(){
     renderModal();
     const f = document.getElementById(ddModal.bad === 'date' ? 'dd-date' : 'dd-title');
     if(f) f.focus();
-    toast(!d ? '날짜를 확인해 주세요' : '디데이 이름을 적어 주세요');
+    toast(T(!d ? '날짜를 확인해 주세요' : '디데이 이름을 적어 주세요'));
     return;
   }
   const same = (S.ddays||[]).some(x=>x.date === d.iso && String(x.title||'') === text && x.id !== ddModal.id);
-  if(same){ toast('이미 있는 디데이예요'); return; }
+  if(same){ toast(T('이미 있는 디데이예요')); return; }
   const editing = !!ddModal.id;
   /* at most one day rides beside the big month number */
   if(ddModal.pinned) (S.ddays||[]).forEach(x=>{ if(x.id !== ddModal.id) x.pinned = false; });
@@ -3844,7 +4135,7 @@ function saveDday(){
   }
   ddModal = null;
   persist(true); render();
-  toast(editing ? '고쳤습니다' : '추가했습니다');
+  toast(T(editing ? '고쳤습니다' : '추가했습니다'));
 }
 /* the small line under the form: the date as the app reads it and the badge it
    would print today */
@@ -3861,23 +4152,28 @@ function openDdayFromDay(id){
   openDdayModal(id);
 }
 /* ---------- option tab (inside ≡) : 화면 · 소리 ---------- */
+/* `seg` is the row that is not a switch: 글씨 크기's three steps, and 언어's two */
 const PREF_ROWS = [
   {id:'pencilCircle', label:'연필 동그라미'},
   {id:'quotes',       label:'오늘의 명언'},
-  {id:'fontSize',     label:'글씨 크기', seg:true},
+  {id:'fontSize',     label:'글씨 크기', seg:'fontsize'},
   {id:'lunar',        label:'음력 · 절기'},
   {id:'observances',  label:'기념일 · 데이', sub:'국군의 날 · 어버이날 · 고양이의 날 등'},
   {id:'sound',        label:'사운드'},
-  {id:'haptic',       label:'햅틱'}
+  {id:'haptic',       label:'햅틱'},
+  {id:'lang',         label:'언어', seg:'lang'}
 ];
 const FONT_STEPS = [['small','작게'],['normal','보통'],['large','크게']];
+/* the two steps keep their own names in both languages: 한국어 is 한국어 and
+   English is English, whichever side the rest of the paper is written in */
+const LANG_STEPS = [['ko','한국어'],['en','English']];
 function renderOptions(){
   return `<div class="opts">
     ${PREF_ROWS.map(p=>p.seg
-      ? `<div class="orow segrow"><span>${p.label}</span><div class="seg" role="radiogroup" aria-label="${p.label}">${FONT_STEPS.map(([v,l])=>`<button class="sg" role="radio" aria-checked="${fontPref()===v}" data-act="fontsize" data-val="${v}">${l}</button>`).join('')}</div></div>`
+      ? `<div class="orow segrow"><span>${T(p.label)}</span><div class="seg" role="radiogroup" aria-label="${T(p.label)}">${(p.seg==='lang' ? LANG_STEPS : FONT_STEPS).map(([v,l])=>`<button class="sg" role="radio" aria-checked="${p.seg==='lang' ? (isEN()?'en':'ko')===v : fontPref()===v}" data-act="${p.seg}" data-val="${v}">${T(l)}</button>`).join('')}</div></div>`
       : `<button class="orow" role="switch" aria-checked="${prefOn(p.id)}" data-act="pref" data-val="${p.id}">${p.sub
-          ? `<span class="olab"><span>${p.label}</span><span class="osub">${p.sub}</span></span>`
-          : `<span>${p.label}</span>`}<span class="obox"></span></button>`
+          ? `<span class="olab"><span>${T(p.label)}</span><span class="osub">${T(p.sub)}</span></span>`
+          : `<span>${T(p.label)}</span>`}<span class="obox"></span></button>`
     ).join('')}
   </div>`;
 }
@@ -3888,20 +4184,20 @@ function googleBlockHTML(){
   const g = S.google || {};
   const acct = g.account || '';
   return `<div class="gsec"><div class="foot">
-        <button class="backup" data-act="backup-open">${ICO.doc} Google Docs로 백업</button>
+        <button class="backup" data-act="backup-open">${ICO.doc} ${T('Google Docs로 백업')}</button>
         <div class="autostatus" id="autostatus">${esc(autoStatusText())}</div>
-        <button class="acct" data-act="acct-open" aria-haspopup="dialog" aria-label="동기화 계정 선택">
-          <span class="lab">동기화 계정</span>
-          <span class="mail ${acct?'':'none'}">${acct?esc(acct):'Google 로그인'}</span>
+        <button class="acct" data-act="acct-open" aria-haspopup="dialog" aria-label="${T('동기화 계정 선택')}">
+          <span class="lab">${T('동기화 계정')}</span>
+          <span class="mail ${acct?'':'none'}">${acct?esc(acct):T('Google 로그인')}</span>
         </button>
         <div class="syncbox">
           <div class="syncrow">
             <span class="led ${g.connected?'on':''}"></span>
             <span>Google Calendar</span>
-            <span class="state">${g.connected ? (g.lastSync? timeAgo(g.lastSync)+' 동기화':'연결됨') : '연결 안 됨'}</span>
-            <button class="sync-btn" data-act="sync">${syncBusy?'동기화 중…':(g.connected?'지금 동기화':'연결')}</button>
+            <span class="state">${g.connected ? (g.lastSync? T('{t} 동기화',{t:timeAgo(g.lastSync)}) : T('연결됨')) : T('연결 안 됨')}</span>
+            <button class="sync-btn" data-act="sync">${syncBusy?T('동기화 중…'):(g.connected?T('지금 동기화'):T('연결'))}</button>
           </div>
-          <label class="holrow"><input type="checkbox" data-act="holiday-toggle" ${g.holidays!==false?'checked':''}><span>공휴일 함께 표시</span></label>
+          <label class="holrow"><input type="checkbox" data-act="holiday-toggle" ${g.holidays!==false?'checked':''}><span>${T('공휴일 함께 표시')}</span></label>
           ${calRowsHTML()}
         </div>
     </div></div>`;
@@ -3911,13 +4207,13 @@ function calRowsHTML(){
   const list = calList();
   if(!S.google || !S.google.connected || !list.length) return '';
   return `<div class="callist">${list.map((c,i)=>{
-    const nm = c.primary ? '기본 달력' : (c.summary || '');
+    const nm = c.primary ? T('기본 달력') : (c.summary || '');
     const hex = calHexOf(c);
     /* a shared/secondary calendar's dot opens the app's own colour grid;
        기본 달력 keeps the theme ink and no colour button */
     const dot = hex === null
       ? '<span class="cdot ink"></span>'
-      : `<button type="button" class="cdot pick" data-act="cal-color-open" data-val="${esc(c.id)}" style="--c:${hex}" aria-label="${esc(nm)} 색" title="색 고르기" aria-haspopup="dialog"></button>`;
+      : `<button type="button" class="cdot pick" data-act="cal-color-open" data-val="${esc(c.id)}" style="--c:${hex}" aria-label="${esc(T('{name} 색',{name:nm}))}" title="${T('색 고르기')}" aria-haspopup="dialog"></button>`;
     return `<div class="calrow" title="${esc(c.summary || nm)}"><input type="checkbox" id="calt-${i}" data-act="cal-toggle" data-val="${esc(c.id)}" ${c.enabled?'checked':''}>${dot}<label class="cname" for="calt-${i}">${esc(nm)}</label></div>`;
   }).join('')}</div>`;
 }
@@ -3939,7 +4235,7 @@ function renderEditorEmpty(tab, act){
   const label = panelLabel(tab);
   return `<div class="editor">
     <div class="canvas mempty-editor">
-      <button class="plusbtn" data-act="${act||'memo-new'}" data-val="${tab}" aria-label="새 ${label} 만들기" title="새 ${label}">＋</button>
+      <button class="plusbtn" data-act="${act||'memo-new'}" data-val="${tab}" aria-label="${T('새 {label} 만들기',{label})}" title="${T('새 {label}',{label})}">＋</button>
     </div>
   </div>`;
 }
@@ -3953,14 +4249,14 @@ function renderNote(memo, backAct){
   const editing = memoEditId === memo.id;
   return `<div class="editor">
     <div class="ehead">
-      <button class="eback" data-act="${backAct||'memo-list'}" aria-label="목록">${ICO.back}</button>
-      <input class="etitle" data-act="memo-title" data-val="${memo.id}" value="${esc(memo.title)}" placeholder="제목">
-      <span class="saved" id="saved">저장됨</span>
+      <button class="eback" data-act="${backAct||'memo-list'}" aria-label="${T('목록')}">${ICO.back}</button>
+      <input class="etitle" data-act="memo-title" data-val="${memo.id}" value="${esc(memo.title)}" placeholder="${T('제목')}">
+      <span class="saved" id="saved">${T('저장됨')}</span>
     </div>
     <div class="canvas">
       <div class="ruled" style="--rh:32px">${editing
-        ? `<textarea data-act="memo-text" data-memo="${memo.id}" spellcheck="false" placeholder="오늘의 기록…">${esc(body)}</textarea>`
-        : `<div class="mview" data-act="memo-focus" data-memo="${memo.id}" aria-label="눌러서 고치기">${body ? linkify(body) : '<span class="mph">오늘의 기록…</span>'}</div>`}</div>
+        ? `<textarea data-act="memo-text" data-memo="${memo.id}" spellcheck="false" placeholder="${T('오늘의 기록…')}">${esc(body)}</textarea>`
+        : `<div class="mview" data-act="memo-focus" data-memo="${memo.id}" aria-label="${T('눌러서 고치기')}">${body ? linkify(body) : `<span class="mph">${T('오늘의 기록…')}</span>`}</div>`}</div>
     </div>
   </div>`;
 }
@@ -3969,23 +4265,23 @@ function renderChecklist(memo, backAct){
   const {done, total, pct} = checkCounts(memo);
   return `<div class="editor">
     <div class="ehead">
-      <button class="eback" data-act="${backAct||'memo-list'}" aria-label="목록">${ICO.back}</button>
-      <input class="etitle" data-act="memo-title" data-val="${memo.id}" value="${esc(memo.title)}" placeholder="제목">
+      <button class="eback" data-act="${backAct||'memo-list'}" aria-label="${T('목록')}">${ICO.back}</button>
+      <input class="etitle" data-act="memo-title" data-val="${memo.id}" value="${esc(memo.title)}" placeholder="${T('제목')}">
       <span class="prog">${done} / ${total} · ${pct}%</span>
     </div>
     <div class="cbar"><i style="width:${pct}%"></i></div>
     <div class="clist">
       ${items.map(it=>`<div class="crow ${it.done?'done':''}">
-        <button class="cb ${it.done?'on':''}" data-act="check-toggle" data-val="${it.id}" data-memo="${memo.id}" aria-label="${it.done?'완료 취소':'완료'}"><i></i></button>
+        <button class="cb ${it.done?'on':''}" data-act="check-toggle" data-val="${it.id}" data-memo="${memo.id}" aria-label="${T(it.done?'완료 취소':'완료')}"><i></i></button>
         ${checkEditId===it.id
-          ? `<input class="ctext" data-act="check-edit" data-val="${it.id}" data-memo="${memo.id}" value="${esc(it.text)}" aria-label="항목">`
-          : `<span class="ctext cview" data-act="check-focus" data-val="${it.id}" data-memo="${memo.id}" aria-label="눌러서 고치기">${it.text ? linkify(it.text) : '&nbsp;'}</span>`}
-        <button class="cdel" data-act="check-del" data-val="${it.id}" data-memo="${memo.id}" aria-label="삭제">×</button>
-      </div>`).join('') || `<div class="empty">아래에 첫 항목을 적어보세요.</div>`}
+          ? `<input class="ctext" data-act="check-edit" data-val="${it.id}" data-memo="${memo.id}" value="${esc(it.text)}" aria-label="${T('항목')}">`
+          : `<span class="ctext cview" data-act="check-focus" data-val="${it.id}" data-memo="${memo.id}" aria-label="${T('눌러서 고치기')}">${it.text ? linkify(it.text) : '&nbsp;'}</span>`}
+        <button class="cdel" data-act="check-del" data-val="${it.id}" data-memo="${memo.id}" aria-label="${T('삭제')}">×</button>
+      </div>`).join('') || `<div class="empty">${T('아래에 첫 항목을 적어보세요.')}</div>`}
     </div>
     <div class="cadd">
-      <input id="cnew" placeholder="할 일을 적고 Enter" data-act="check-new" data-memo="${memo.id}" aria-label="새 항목">
-      <button data-act="check-add" data-memo="${memo.id}" aria-label="항목 추가">＋</button>
+      <input id="cnew" placeholder="${T('할 일을 적고 Enter')}" data-act="check-new" data-memo="${memo.id}" aria-label="${T('새 항목')}">
+      <button data-act="check-add" data-memo="${memo.id}" aria-label="${T('항목 추가')}">＋</button>
     </div>
   </div>`;
 }
@@ -4194,39 +4490,39 @@ async function copyText(text){
 function renderActionModal(){
   const a = actionPop;
   const label = a.kind === 'phone' ? 'TEL' : a.kind === 'email' ? 'MAIL' : 'MAP';
-  const aria = a.kind === 'phone' ? '전화' : a.kind === 'email' ? '메일' : '주소';
+  const aria = T(a.kind === 'phone' ? '전화' : a.kind === 'email' ? '메일' : '주소');
   const tel = normPhone(a.value);
   const rows = [];
   const link = (href, ico, text)=>`<a class="arow" href="${esc(href)}" data-act="act-close">${ico}<span class="al">${text}</span><span class="ag">↗</span></a>`;
   const button = (act, ico, text, primary)=>`<button type="button" class="arow${primary?' primary':''}" data-act="${act}">${ico}<span class="al">${text}</span></button>`;
   if(a.kind === 'phone'){
-    rows.push(link('tel:' + tel, ICO.phone, '전화 걸기'));
-    rows.push(link('sms:' + tel, ICO.sms, '문자 보내기'));
-    rows.push(button('act-copy', ICO.copy, '번호 복사'));
-    rows.push(button('act-save', ICO.card, '연락처로 저장 (.vcf)', true));
+    rows.push(link('tel:' + tel, ICO.phone, T('전화 걸기')));
+    rows.push(link('sms:' + tel, ICO.sms, T('문자 보내기')));
+    rows.push(button('act-copy', ICO.copy, T('번호 복사')));
+    rows.push(button('act-save', ICO.card, T('연락처로 저장 (.vcf)'), true));
   }else if(a.kind === 'email'){
-    rows.push(link('mailto:' + a.value, ICO.mail, '기본 메일 앱'));
-    rows.push(link('https://mail.google.com/mail/?view=cm&to=' + encodeURIComponent(a.value), ICO.mail, 'Gmail로 쓰기'));
-    rows.push(button('act-copy', ICO.copy, '이메일 복사'));
-    rows.push(button('act-save', ICO.card, '연락처로 저장 (.vcf)', true));
+    rows.push(link('mailto:' + a.value, ICO.mail, T('기본 메일 앱')));
+    rows.push(link('https://mail.google.com/mail/?view=cm&to=' + encodeURIComponent(a.value), ICO.mail, T('Gmail로 쓰기')));
+    rows.push(button('act-copy', ICO.copy, T('이메일 복사')));
+    rows.push(button('act-save', ICO.card, T('연락처로 저장 (.vcf)'), true));
   }else{
     const q = encodeURIComponent(a.value);
-    rows.push(link('https://map.naver.com/p/search/' + q, ICO.pin, '네이버 지도'));
-    rows.push(link('https://map.kakao.com/link/search/' + q, ICO.pin, '카카오맵'));
-    rows.push(link('https://maps.google.com/?q=' + q, ICO.pin, '구글 지도'));
-    rows.push(link('https://maps.apple.com/?q=' + q, ICO.pin, '애플 지도'));
-    rows.push(button('act-copy', ICO.copy, '주소 복사'));
+    rows.push(link('https://map.naver.com/p/search/' + q, ICO.pin, T('네이버 지도')));
+    rows.push(link('https://map.kakao.com/link/search/' + q, ICO.pin, T('카카오맵')));
+    rows.push(link('https://maps.google.com/?q=' + q, ICO.pin, T('구글 지도')));
+    rows.push(link('https://maps.apple.com/?q=' + q, ICO.pin, T('애플 지도')));
+    rows.push(button('act-copy', ICO.copy, T('주소 복사')));
   }
   const nameField = (a.kind === 'phone' || a.kind === 'email')
-    ? `<div class="afield"><span class="fl">이름</span><input id="act-name" data-act="act-name" type="text" value="${esc(a.name||'')}" placeholder="연락처에 저장할 이름" aria-label="연락처 이름" autocomplete="off" enterkeyhint="done"></div>`
+    ? `<div class="afield"><span class="fl">${T('이름')}</span><input id="act-name" data-act="act-name" type="text" value="${esc(a.name||'')}" placeholder="${T('연락처에 저장할 이름')}" aria-label="${T('연락처 이름')}" autocomplete="off" enterkeyhint="done"></div>`
     : '';
   const note = (a.kind === 'phone' && a.email)
-    ? `<div class="empty-note" style="margin-top:10px">같은 곳에 적힌 메일도 함께 저장합니다 · ${esc(a.email)}</div>` : '';
+    ? `<div class="empty-note" style="margin-top:10px">${T('같은 곳에 적힌 메일도 함께 저장합니다 · {mail}',{mail:esc(a.email)})}</div>` : '';
   return `<div class="scrim ascrim" data-act="act-close">
     <div class="modal amodal" data-stop="1" role="dialog" aria-modal="true" aria-label="${aria}">
       <div class="modal-h">
         <div><span class="akind">${label}</span></div>
-        <button class="x" data-act="act-close" aria-label="닫기">×</button>
+        <button class="x" data-act="act-close" aria-label="${T('닫기')}">×</button>
       </div>
       <div class="aval">${esc(a.value)}</div>
       ${nameField}
@@ -4248,27 +4544,27 @@ function dayRowHTML(e){
   const rc = (recurChoice && recurChoice.id===e.id && recurChoice.date===occ) ? recurChoice.mode : null;
   return `<div class="ditem ${e.done?'done':''}${ro?' ro':''}" data-row="${e.id}|${occ}">
             <div class="cb ${e.done?'on':''}" data-act="day-toggle" data-val="${e.id}" data-date="${occ}" style="margin-top:2px"><i></i></div>
-            <div class="time">${e.time? fmtTime(e.time):'종일'}</div>
-            <div class="body"${calInk(e.calendarId)} data-act="day-edit" data-val="${e.id}" data-date="${occ}" title="눌러서 수정">${linkify(e.title)}${src}${nm}${rep?`<span class="drep">${rep}</span>`:''}</div>
-            <button class="del" data-act="day-del" data-val="${e.id}" data-date="${occ}" aria-label="삭제">×</button>
+            <div class="time">${e.time? fmtTime(e.time):T('종일')}</div>
+            <div class="body"${calInk(e.calendarId)} data-act="day-edit" data-val="${e.id}" data-date="${occ}" title="${T('눌러서 수정')}">${linkify(e.title)}${src}${nm}${rep?`<span class="drep">${rep}</span>`:''}</div>
+            <button class="del" data-act="day-del" data-val="${e.id}" data-date="${occ}" aria-label="${T('삭제')}">×</button>
           </div>${rc ? `<div class="rchoice" data-stop="1">
-            <span class="rcl">${esc(rep||'반복')} 일정 · ${rc==='del'?'이 회차만 지울까요, 반복 전체를 지울까요?':'이 회차만 고칠까요, 반복 전체를 고칠까요?'}</span>
-            <button class="rcb" data-act="recur-only" data-val="${e.id}" data-date="${occ}" data-mode="${rc}">이 날만</button>
-            <button class="rcb" data-act="recur-all" data-val="${e.id}" data-date="${occ}" data-mode="${rc}">전체 반복</button>
-            <button class="rcb ghost" data-act="recur-cancel">취소</button>
+            <span class="rcl">${T(rc==='del'?'{rep} 일정 · 이 회차만 지울까요, 반복 전체를 지울까요?':'{rep} 일정 · 이 회차만 고칠까요, 반복 전체를 고칠까요?',{rep:esc(rep||T('반복'))})}</span>
+            <button class="rcb" data-act="recur-only" data-val="${e.id}" data-date="${occ}" data-mode="${rc}">${T('이 날만')}</button>
+            <button class="rcb" data-act="recur-all" data-val="${e.id}" data-date="${occ}" data-mode="${rc}">${T('전체 반복')}</button>
+            <button class="rcb ghost" data-act="recur-cancel">${T('취소')}</button>
           </div>` : ''}${editEvent===e.id ? `<div class="dedit" data-stop="1">
             <div class="time-wrap ${editTime?'':'is-empty'}">
               <svg class="clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.4V12l3.1 1.9"/></svg>
-              <button type="button" class="tbtn" id="edittime" data-act="time-open" data-target="edit" aria-haspopup="dialog" aria-label="시간">${editTime?fmtTime(editTime):'--:--'}</button>
+              <button type="button" class="tbtn" id="edittime" data-act="time-open" data-target="edit" aria-haspopup="dialog" aria-label="${T('시간')}">${editTime?fmtTime(editTime):'--:--'}</button>
             </div>
-            <input class="grow" type="text" id="edittitle" value="${esc(e.title)}" placeholder="일정" aria-label="일정 제목">
-            <button class="btn primary" data-act="day-save" data-val="${e.id}">저장</button>
-            <button class="btn" data-act="day-cancel">취소</button>
-            ${editSplit ? `<div class="reprow" style="font-size:calc(10.5px*var(--fs-k));opacity:.55;letter-spacing:.02em">이 날만 따로 고칩니다 · 반복은 그대로</div>` : `<div class="reprow" role="radiogroup" aria-label="반복">
-              ${REPEATS.map(([v,l])=>`<button class="rp" role="radio" aria-checked="${(editRepeat||repeatOf(e))===v}" data-act="edit-repeat" data-val="${v}">${l}</button>`).join('')}
+            <input class="grow" type="text" id="edittitle" value="${esc(e.title)}" placeholder="${T('일정')}" aria-label="${T('일정 제목')}">
+            <button class="btn primary" data-act="day-save" data-val="${e.id}">${T('저장')}</button>
+            <button class="btn" data-act="day-cancel">${T('취소')}</button>
+            ${editSplit ? `<div class="reprow" style="font-size:calc(10.5px*var(--fs-k));opacity:.55;letter-spacing:.02em">${T('이 날만 따로 고칩니다 · 반복은 그대로')}</div>` : `<div class="reprow" role="radiogroup" aria-label="${T('반복')}">
+              ${REPEATS.map(([v,l])=>`<button class="rp" role="radio" aria-checked="${(editRepeat||repeatOf(e))===v}" data-act="edit-repeat" data-val="${v}">${T(l)}</button>`).join('')}
               <div class="daysrow" id="editdaysrow" ${(editRepeat||repeatOf(e))==='days'?'':'hidden'}>
-                <input class="daynum" id="editdays" data-act="edit-days" type="text" inputmode="numeric" maxlength="3" value="${(editRepeatDays>=1&&editRepeatDays<=365)?editRepeatDays:DAYS_REPEAT_DEFAULT}" aria-label="며칠마다">
-                <span>일마다</span>
+                <input class="daynum" id="editdays" data-act="edit-days" type="text" inputmode="numeric" maxlength="3" value="${(editRepeatDays>=1&&editRepeatDays<=365)?editRepeatDays:DAYS_REPEAT_DEFAULT}" aria-label="${T('며칠마다')}">
+                <span>${T('일마다')}</span>
               </div>
             </div>`}
           </div>` : ''}`;
@@ -4280,8 +4576,8 @@ let dayHintTimer = null;
 function rememberRowHTML(r){
   return `<div class="ditem">
             <div class="time rmt">${rememberLabel(r)}</div>
-            <div class="body" data-act="day-rm" data-val="${r.id}" title="눌러서 고치기">${esc(r.title)}<span class="rmtag">remember</span></div>
-            <button class="del" data-act="day-rm-del" data-val="${r.id}" aria-label="삭제">×</button>
+            <div class="body" data-act="day-rm" data-val="${r.id}" title="${T('눌러서 고치기')}">${esc(r.title)}<span class="rmtag">remember</span></div>
+            <button class="del" data-act="day-rm-del" data-val="${r.id}" aria-label="${T('삭제')}">×</button>
           </div>`;
 }
 /* a d-day on the day it lands: its badge in the time column, the words, and the
@@ -4289,8 +4585,8 @@ function rememberRowHTML(r){
 function ddayRowHTML(dd){
   return `<div class="ditem">
             <div class="time rmt">${ddayLabel(dd)}</div>
-            <div class="body" data-act="day-dd" data-val="${dd.id}" title="눌러서 고치기">${esc(dd.title)}<span class="rmtag">d-day</span><span class="dcal">${ddayWhen(dd)}</span></div>
-            <button class="del" data-act="day-dd-del" data-val="${dd.id}" aria-label="삭제">×</button>
+            <div class="body" data-act="day-dd" data-val="${dd.id}" title="${T('눌러서 고치기')}">${esc(dd.title)}<span class="rmtag">d-day</span><span class="dcal">${ddayWhen(dd)}</span></div>
+            <button class="del" data-act="day-dd-del" data-val="${dd.id}" aria-label="${T('삭제')}">×</button>
           </div>`;
 }
 function dayHint(msg){
@@ -4315,29 +4611,29 @@ function renderModal(){
     html = `<div class="scrim" data-act="close-modal">
       <div class="modal" data-stop="1">
         <div class="modal-h">
-          <div><span class="d">${pad(d)}</span><span class="dw">${DOW[wd]} · ${MON[m-1].replace('.','')} ${y}</span>${hol?`<div class="dhol">${esc(hol)}</div>`:(obs?`<div class="dhol ob">${esc(obs[0])}</div>`:'')}</div>
+          <div><span class="d">${pad(d)}</span><span class="dw">${DOW[wd]} · ${MON[m-1].replace('.','')} ${y}</span>${hol?`<div class="dhol">${esc(trName(hol))}</div>`:(obs?`<div class="dhol ob">${esc(trName(obs[0]))}</div>`:'')}</div>
           <button class="x" data-act="close-modal">×</button>
         </div>
         <div class="dlist">
-          ${dds.map(ddayRowHTML).join('')}${rms.map(rememberRowHTML).join('')}${evs.length? evs.map(dayRowHTML).join('') : ((dds.length || rms.length) ? '' : `<div class="empty">이 날의 일정이 없습니다.</div>`)}
+          ${dds.map(ddayRowHTML).join('')}${rms.map(rememberRowHTML).join('')}${evs.length? evs.map(dayRowHTML).join('') : ((dds.length || rms.length) ? '' : `<div class="empty">${T('이 날의 일정이 없습니다.')}</div>`)}
         </div>
         <div class="dayhint" id="dayhint" hidden></div>
         <div class="addrow">
           <div class="time-wrap ${newTime?'':'is-empty'}">
             <svg class="clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.4V12l3.1 1.9"/></svg>
-            <button type="button" class="tbtn" id="newtime" data-act="time-open" data-target="new" aria-haspopup="dialog" aria-label="시간">${newTime?fmtTime(newTime):'--:--'}</button>
+            <button type="button" class="tbtn" id="newtime" data-act="time-open" data-target="new" aria-haspopup="dialog" aria-label="${T('시간')}">${newTime?fmtTime(newTime):'--:--'}</button>
           </div>
-          <input type="text" id="newtitle" placeholder="일정 입력" aria-label="일정">
-          <button data-act="day-add">추가</button>
+          <input type="text" id="newtitle" placeholder="${T('일정 입력')}" aria-label="${T('일정')}">
+          <button data-act="day-add">${T('추가')}</button>
         </div>
-        <div class="reprow" id="newrep" role="radiogroup" aria-label="반복">
-          ${REPEATS.map(([v,l])=>`<button class="rp" role="radio" aria-checked="${newRepeat===v}" data-act="new-repeat" data-val="${v}">${l}</button>`).join('')}
+        <div class="reprow" id="newrep" role="radiogroup" aria-label="${T('반복')}">
+          ${REPEATS.map(([v,l])=>`<button class="rp" role="radio" aria-checked="${newRepeat===v}" data-act="new-repeat" data-val="${v}">${T(l)}</button>`).join('')}
           <div class="daysrow" id="newdaysrow" ${newRepeat==='days'?'':'hidden'}>
-            <input class="daynum" id="newdays" data-act="new-days" type="text" inputmode="numeric" maxlength="3" value="${(newRepeatDays>=1&&newRepeatDays<=365)?newRepeatDays:DAYS_REPEAT_DEFAULT}" aria-label="며칠마다">
-            <span>일마다</span>
+            <input class="daynum" id="newdays" data-act="new-days" type="text" inputmode="numeric" maxlength="3" value="${(newRepeatDays>=1&&newRepeatDays<=365)?newRepeatDays:DAYS_REPEAT_DEFAULT}" aria-label="${T('며칠마다')}">
+            <span>${T('일마다')}</span>
           </div>
         </div>
-        <div class="empty-note">${S.google.connected? '추가한 일정은 Google Calendar로도 전송됩니다 (양방향 동기화).' : 'Google Calendar를 연결하면 이 일정이 캘린더에도 저장됩니다.'}</div>
+        <div class="empty-note">${S.google.connected? T('추가한 일정은 Google Calendar로도 전송됩니다 (양방향 동기화).') : T('Google Calendar를 연결하면 이 일정이 캘린더에도 저장됩니다.')}</div>
       </div>
     </div>`;
   } else if(openBackup){
@@ -4358,15 +4654,15 @@ function renderModal(){
 function renderSearchModal(){
   const q = String(searchQ||'').trim();
   return `<div class="scrim" data-act="search-close">
-    <div class="modal smodal" data-stop="1" role="dialog" aria-modal="true" aria-label="검색">
+    <div class="modal smodal" data-stop="1" role="dialog" aria-modal="true" aria-label="${T('검색')}">
       <div class="modal-h">
         <div><span class="d">Search</span></div>
-        <button class="x" data-act="search-close" aria-label="검색 닫기">×</button>
+        <button class="x" data-act="search-close" aria-label="${T('검색 닫기')}">×</button>
       </div>
       <div class="smfield">
         <svg class="mag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.6" cy="10.6" r="6.4"/><path d="M15.4 15.4 20 20"/></svg>
-        <input id="smodal-input" type="text" data-act="smodal-q" value="${esc(searchQ)}" placeholder="일정, 날짜, 공휴일·절기 검색" aria-label="검색어" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
-        <button class="sx" id="smodal-clear" data-act="smodal-clear" aria-label="검색어 지우기"${q?'':' hidden'}>×</button>
+        <input id="smodal-input" type="text" data-act="smodal-q" value="${esc(searchQ)}" placeholder="${T('일정, 날짜, 공휴일·절기 검색')}" aria-label="${T('검색어')}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+        <button class="sx" id="smodal-clear" data-act="smodal-clear" aria-label="${T('검색어 지우기')}"${q?'':' hidden'}>×</button>
       </div>
       <div class="sresults" id="smodal-results"${q?'':' hidden'}>${q? searchResultsHTML(searchQ):''}</div>
     </div>
@@ -4384,10 +4680,10 @@ function renderBackupModal(){
     const rows = backupScheduleRows();
     const months = backupMonths(rows);
     return `
-        <h2>1. 월별 일정</h2>
-        ${months.map(m=>`<h3>${MON[m-1]} ${S.year}</h3><ul>${rows[m].map(r=>`<li>${+r.date.slice(8,10)}일 ${r.time?'· '+r.time+' ':''}${esc(r.title)}${r.repeat!=='none'?` (${repeatTag(r.repeat, r.repeatDays)})`:''}</li>`).join('')}</ul>`).join('') || '<div class="mono">(일정 없음)</div>'}
+        <h2>${T('1. 월별 일정')}</h2>
+        ${months.map(m=>`<h3>${MON[m-1]} ${S.year}</h3><ul>${rows[m].map(r=>`<li>${isEN()?`${+r.date.slice(5,7)}/${+r.date.slice(8,10)}`:`${+r.date.slice(8,10)}일`} ${r.time?'· '+r.time+' ':''}${esc(r.title)}${r.repeat!=='none'?` (${repeatTag(r.repeat, r.repeatDays)})`:''}</li>`).join('')}</ul>`).join('') || `<div class="mono">${T('(일정 없음)')}</div>`}
         ${(()=>{ const empty = [1,2,3,4,5,6,7,8,9,10,11,12].filter(m=>!rows[m]);
-          return empty.length ? `<div class="mono" style="opacity:.55">일정 없는 달: ${empty.map(m=>MON[m-1].replace('.','')).join(' · ')}</div>` : ''; })()}`;
+          return empty.length ? `<div class="mono" style="opacity:.55">${T('일정 없는 달: {m}',{m:empty.map(m=>MON[m-1].replace('.','')).join(' · ')})}</div>` : ''; })()}`;
   };
   return `<div class="scrim" data-act="close-backup">
     <div class="modal wide" data-stop="1">
@@ -4395,30 +4691,30 @@ function renderBackupModal(){
         <div><span class="d">Docs</span><span class="dw">GOOGLE DRIVE BACKUP</span></div>
         <button class="x" data-act="close-backup">×</button>
       </div>
-      <div style="font-size:calc(12px*var(--fs-k));opacity:.6;margin-bottom:12px">Google Drive의 ‘${BACKUP_DOC_NAME}’ 문서에 아래 내용이 저장됩니다.${S.google.account?' · '+esc(S.google.account):''}<br>일정은 ${S.year}년 1–12월 전체가 저장됩니다.</div>
-      <div class="bscopes" role="group" aria-label="백업할 카테고리">
-        ${BACKUP_SCOPES.map(s=>`<label class="bscope"><input type="checkbox" data-act="scope-toggle" data-val="${s.id}" ${sc[s.id]?'checked':''}><span>${s.label}</span></label>`).join('')}
+      <div style="font-size:calc(12px*var(--fs-k));opacity:.6;margin-bottom:12px">${T('Google Drive의 ‘{doc}’ 문서에 아래 내용이 저장됩니다.',{doc:BACKUP_DOC_NAME})}${S.google.account?' · '+esc(S.google.account):''}<br>${T('일정은 {y}년 1–12월 전체가 저장됩니다.',{y:S.year})}</div>
+      <div class="bscopes" role="group" aria-label="${T('백업할 카테고리')}">
+        ${BACKUP_SCOPES.map(s=>`<label class="bscope"><input type="checkbox" data-act="scope-toggle" data-val="${s.id}" ${sc[s.id]?'checked':''}><span>${T(s.label)}</span></label>`).join('')}
       </div>
       <div class="doc-sheet">
-        <h1>MONTHLY PLANNER — 백업</h1>
-        <div class="doc-sub">마지막 편집 ${new Date().toLocaleString('ko-KR')} · memo ${notes.length} · check ${checks.length} · remember ${days.length} · d-day ${ddays.length}</div>
+        <h1>${T('MONTHLY PLANNER — 백업')}</h1>
+        <div class="doc-sub">${T('마지막 편집 {d}',{d:new Date().toLocaleString(isEN()?'en-US':'ko-KR')})} · memo ${notes.length} · check ${checks.length} · remember ${days.length} · d-day ${ddays.length}</div>
         ${sc.schedule ? sectionSchedule() : ''}
         ${sc.memo ? `<h2>2. memo</h2>
-        ${notes.slice(0,2).map(m=>`<h3>◆ ${esc(m.title)}</h3><div class="mono">${esc((m.text||'(비어 있음)').slice(0,220))}</div>`).join('') || '<div class="mono">(없음)</div>'}` : ''}
+        ${notes.slice(0,2).map(m=>`<h3>◆ ${esc(m.title)}</h3><div class="mono">${esc((m.text||T('(비어 있음)')).slice(0,220))}</div>`).join('') || `<div class="mono">${T('(없음)')}</div>`}` : ''}
         ${sc.check ? `<h2>3. check</h2>
-        ${checks.slice(0,2).map(m=>`<h3>◆ ${esc(m.title)} (${checkCounts(m).done}/${checkCounts(m).total})</h3><ul>${(m.items||[]).map(it=>`<li><span class="box" style="${it.done?'background:#1a73e8;border-color:#1a73e8':''}"></span>${esc(it.text)}</li>`).join('')}</ul>`).join('') || '<div class="mono">(없음)</div>'}` : ''}
+        ${checks.slice(0,2).map(m=>`<h3>◆ ${esc(m.title)} (${checkCounts(m).done}/${checkCounts(m).total})</h3><ul>${(m.items||[]).map(it=>`<li><span class="box" style="${it.done?'background:#1a73e8;border-color:#1a73e8':''}"></span>${esc(it.text)}</li>`).join('')}</ul>`).join('') || `<div class="mono">${T('(없음)')}</div>`}` : ''}
         ${sc.remember ? `<h2>4. remember</h2>
-        ${days.slice(0,8).map(r=>`<div class="mono">${r.lunar?(r.leap?'음윤 ':'음 '):''}${pad(r.month)}.${pad(r.day)} · ${esc(r.title)}</div>`).join('') || '<div class="mono">(없음)</div>'}` : ''}
+        ${days.slice(0,8).map(r=>`<div class="mono">${r.lunar?T(r.leap?'음윤 ':'음 '):''}${pad(r.month)}.${pad(r.day)} · ${esc(r.title)}</div>`).join('') || `<div class="mono">${T('(없음)')}</div>`}` : ''}
         ${sc.dday ? `<h2>5. d-day</h2>
-        ${ddays.slice(0,8).map(dd=>`<div class="mono">${ddayWhen(dd)} · ${esc(dd.title)} · ${ddayLabel(dd)}</div>`).join('') || '<div class="mono">(없음)</div>'}` : ''}
-        ${anyScope ? '' : `<div class="mono" style="opacity:.6">저장할 카테고리를 하나 이상 선택하세요.</div>`}
+        ${ddays.slice(0,8).map(dd=>`<div class="mono">${ddayWhen(dd)} · ${esc(dd.title)} · ${ddayLabel(dd)}</div>`).join('') || `<div class="mono">${T('(없음)')}</div>`}` : ''}
+        ${anyScope ? '' : `<div class="mono" style="opacity:.6">${T('저장할 카테고리를 하나 이상 선택하세요.')}</div>`}
       </div>
       <div class="backup-bar">
-        <div class="meta">${S.lastBackup? '마지막 백업 '+timeAgo(S.lastBackup) : '아직 백업한 적이 없습니다'}${S.docId?`<br><a class="doclink" href="https://docs.google.com/document/d/${encodeURIComponent(S.docId)}/edit" target="_blank" rel="noopener">Google Docs에서 열기 ↗</a>`:''}</div>
+        <div class="meta">${S.lastBackup? T('마지막 백업 {t}',{t:timeAgo(S.lastBackup)}) : T('아직 백업한 적이 없습니다')}${S.docId?`<br><a class="doclink" href="https://docs.google.com/document/d/${encodeURIComponent(S.docId)}/edit" target="_blank" rel="noopener">${T('Google Docs에서 열기 ↗')}</a>`:''}</div>
         <div class="toolbar">
-          <button class="btn" data-act="close-backup">닫기</button>
-          <button class="btn" data-act="backup-restore"${anyScope?'':' disabled'}>Docs에서 복원</button>
-          <button class="btn primary" data-act="backup-run" id="backup-btn"${anyScope?'':' disabled'}>Drive에 저장</button>
+          <button class="btn" data-act="close-backup">${T('닫기')}</button>
+          <button class="btn" data-act="backup-restore"${anyScope?'':' disabled'}>${T('Docs에서 복원')}</button>
+          <button class="btn primary" data-act="backup-run" id="backup-btn"${anyScope?'':' disabled'}>${T('Drive에 저장')}</button>
         </div>
       </div>
     </div>
@@ -4438,13 +4734,13 @@ function stepMonth(dir){
   const wrapped = y !== S.year;
   S.year = y; persist(true);
   go('/monthly/' + m);
-  if(wrapped) toast(`${S.year}년`);
+  if(wrapped) toast(T('{y}년',{y:S.year}));
 }
 function stepYear(dir){
   const next = Math.max(YEAR_MIN, Math.min(YEAR_MAX, S.year + dir));
   if(next === S.year) return;
   S.year = next; persist(true); render();
-  if(R.view !== 'cover') toast(`${S.year}년`);
+  if(R.view !== 'cover') toast(T('{y}년',{y:S.year}));
 }
 /* ---------------- swipe the calendar to change month ---------------- */
 /* a quick horizontal flick on the grid turns the page (Dec. → Jan. wraps the
@@ -4525,7 +4821,7 @@ document.addEventListener('click', e=>{
       const pop = document.getElementById('palette-pop');
       const opening = !pop.classList.contains('on');
       if(opening){
-        pop.innerHTML = THEMES.map(t=>`<button class="sw ${S.theme===t.id?'on':''}" data-act="theme" data-val="${t.id}" title="${t.ko}" style="background:${swatchColor(t.id)}"></button>`).join('');
+        pop.innerHTML = THEMES.map(t=>`<button class="sw ${S.theme===t.id?'on':''}" data-act="theme" data-val="${t.id}" title="${isEN()?t.name:t.ko}" style="background:${swatchColor(t.id)}"></button>`).join('');
       }
       pop.classList.toggle('on', opening);
       if(opening) uiClick();
@@ -4540,12 +4836,12 @@ document.addEventListener('click', e=>{
       if(!actionPop) break;
       const text = actionPop.kind === 'phone' ? normPhone(actionPop.value) : actionPop.value, row = el;
       copyText(text).then(ok=>{
-        if(!ok){ toast('복사하지 못했습니다'); return; }
-        toast('복사했습니다');
+        if(!ok){ toast(T('복사하지 못했습니다')); return; }
+        toast(T('복사했습니다'));
         if(!row || !document.contains(row)) return;
         row.classList.add('copied');
         const lab = row.querySelector('.al');
-        if(lab){ const was = lab.textContent; lab.textContent = '복사됨'; setTimeout(()=>{ if(document.contains(lab)) lab.textContent = was; }, 1500); }
+        if(lab){ const was = lab.textContent; lab.textContent = T('복사됨'); setTimeout(()=>{ if(document.contains(lab)) lab.textContent = was; }, 1500); }
       });
       break;
     }
@@ -4555,8 +4851,8 @@ document.addEventListener('click', e=>{
       const a = Object.assign({}, actionPop, {name: field ? field.value : (actionPop.name || '')});
       const base = String(a.name || '').trim() || a.value;
       const safe = base.replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, ' ').slice(0, 40) || 'contact';
-      if(downloadText(safe + '.vcf', vcardText(a), 'text/vcard')) toast('연락처 파일을 만들었습니다 · ' + safe + '.vcf');
-      else toast('연락처 파일을 만들지 못했습니다');
+      if(downloadText(safe + '.vcf', vcardText(a), 'text/vcard')) toast(T('연락처 파일을 만들었습니다 · {f}',{f:safe + '.vcf'}));
+      else toast(T('연락처 파일을 만들지 못했습니다'));
       break;
     }
     /* ---------- 반복 일정: 이 날만 / 전체 반복 ---------- */
@@ -4569,7 +4865,7 @@ document.addEventListener('click', e=>{
         addSkipDate(ev, date);
         editEvent = null; editSplit = null;
         persist(true); renderModal(); render();
-        toast('이 날만 지웠습니다');
+        toast(T('이 날만 지웠습니다'));
       }else{
         editSplit = date; editEvent = val; editRepeat = 'none'; editRepeatDays = repeatDaysOf(ev); editTime = ev.time || '';
         renderModal();
@@ -4644,7 +4940,7 @@ document.addEventListener('click', e=>{
        first whether it is just this 회차 or the whole rule */
     case 'day-edit': {
       const ev = S.events.find(x=>x.id===val);
-      if(ev && eventReadOnly(ev)){ dayHint('읽기 전용 공유 달력 일정이에요'); break; }
+      if(ev && eventReadOnly(ev)){ dayHint(T('읽기 전용 공유 달력 일정이에요')); break; }
       if(ev && repeatOf(ev) !== 'none' && !editSplit){
         recurChoice = {id:val, date: el.dataset.date || openDay, mode:'edit'};
         editEvent = null; renderModal(); break;
@@ -4669,7 +4965,7 @@ document.addEventListener('click', e=>{
         S.events.push(one);
         editSplit = null; editEvent = null; editRepeat = null;
         persist(true); renderModal(); render();
-        toast('이 날만 고쳤습니다');
+        toast(T('이 날만 고쳤습니다'));
         if(S.google.connected && silentToken()){
           pushEventToGoogle(one).then(ok=>{ if(ok){ persist(true); renderModal(); render(); } }).catch(err=>{ if(err.status === 401) clearToken(); });
         }
@@ -4682,7 +4978,7 @@ document.addEventListener('click', e=>{
       ev.title = title; ev.time = time; ev.repeat = rep; ev.repeatDays = repDays;
       if(rep === 'none') ev.doneDates = {};
       persist(true); editEvent = null; editRepeat = null; renderModal(); render();
-      toast('일정을 수정했습니다');
+      toast(T('일정을 수정했습니다'));
       if(S.google.connected && ev.googleId){
         patchEventOnGoogle(ev).catch(err=>{ if(err.status === 401) clearToken(); });
       }
@@ -4697,7 +4993,7 @@ document.addEventListener('click', e=>{
     }
     case 'day-del': {
       const gone = S.events.find(x=>x.id===val);
-      if(gone && eventReadOnly(gone)){ dayHint('읽기 전용 공유 달력 일정이에요'); break; }
+      if(gone && eventReadOnly(gone)){ dayHint(T('읽기 전용 공유 달력 일정이에요')); break; }
       if(gone && repeatOf(gone) !== 'none'){
         recurChoice = {id:val, date: el.dataset.date || openDay, mode:'del'};
         editEvent = null; editSplit = null; renderModal(); break;
@@ -4720,15 +5016,15 @@ document.addEventListener('click', e=>{
       if(S.google.connected && silentToken()){
         pushEventToGoogle(ev)
           .then(ok=>{
-            if(ok){ persist(true); renderModal(); render(); toast('일정을 추가하고 Google Calendar에 저장했습니다'); }
-            else toast('일정을 추가했습니다 · Google Calendar에는 다음 동기화 때 반영됩니다');
+            if(ok){ persist(true); renderModal(); render(); toast(T('일정을 추가하고 Google Calendar에 저장했습니다')); }
+            else toast(T('일정을 추가했습니다 · Google Calendar에는 다음 동기화 때 반영됩니다'));
           })
           .catch(err=>{
             if(err.status === 401) clearToken();
-            toast('일정을 추가했습니다 · Google Calendar에는 다음 동기화 때 반영됩니다');
+            toast(T('일정을 추가했습니다 · Google Calendar에는 다음 동기화 때 반영됩니다'));
           });
       }else{
-        toast('일정을 추가했습니다');
+        toast(T('일정을 추가했습니다'));
       }
       break;
     }
@@ -4746,6 +5042,16 @@ document.addEventListener('click', e=>{
       if(!['small','normal','large'].includes(val)) break;
       S.prefs = Object.assign({}, S.prefs, {fontSize: val});
       persist(true); render();
+      break;
+    }
+    /* 한국어 · English: kept in localStorage like every other choice, and the whole
+       paper is written again in the chosen language */
+    case 'lang': {
+      if(!['ko','en'].includes(val)) break;
+      if((isEN() ? 'en' : 'ko') === val) break;
+      S.prefs = Object.assign({}, S.prefs, {lang: val});
+      persist(true);
+      render();
       break;
     }
     case 'memo-tab': {
@@ -5013,7 +5319,7 @@ document.addEventListener('input', e=>{
     const m = S.memos.find(x=>x.id===el.dataset.val); if(!m) return;
     m.title = el.value; m.updated = Date.now(); persist(); flashSaved();
     const row = document.querySelector(`.mrow[data-val="${m.id}"] .mt`);
-    if(row) row.textContent = el.value || '제목 없음';
+    if(row) row.textContent = el.value || T('제목 없음');
   }
   else if(act==='memo-text'){
     const m = S.memos.find(x=>x.id===el.dataset.memo); if(!m) return;
@@ -5127,16 +5433,16 @@ document.addEventListener('change', e=>{
     S.backupScopes[scope.dataset.val] = !!scope.checked;
     persist(true);
     renderModal();
-    if(!backupScopeAny()) toast('백업할 카테고리를 하나 이상 선택하세요');
+    if(!backupScopeAny()) toast(T('백업할 카테고리를 하나 이상 선택하세요'));
     return;
   }
 });
 let savedTimer=null;
 function flashSaved(){
   const s = document.getElementById('saved'); if(!s) return;
-  s.textContent = '저장 중…';
+  s.textContent = T('저장 중…');
   clearTimeout(savedTimer);
-  savedTimer = setTimeout(()=>{ if(document.getElementById('saved')) document.getElementById('saved').textContent='저장됨'; }, 420);
+  savedTimer = setTimeout(()=>{ if(document.getElementById('saved')) document.getElementById('saved').textContent=T('저장됨'); }, 420);
 }
 
 /* keyboard */
@@ -5302,7 +5608,7 @@ ywheel.addEventListener('keydown', e=>{
    scroll-snap exactly like .ywheel; 확인 writes HH:MM into the row's button,
    비우기 takes the time away and leaves --:-- */
 const TROW = 38;
-const TAP_ITEMS = ['오전','오후'];
+/* 오전 · 오후 on the Korean paper, AM · PM on the English one (tapItems) */
 const TH_ITEMS = Array.from({length:12}, (_,i)=>String(i+1));
 const TM_ITEMS = Array.from({length:60}, (_,i)=>String(i).padStart(2,'0'));
 /* the two rows' times live here, not in a form field */
@@ -5318,7 +5624,7 @@ const tcols = {
 function tcolFill(col, items){
   col.innerHTML = '<div class="ypad"></div>' + items.map((v,i)=>`<div class="yitem titem" role="option" data-i="${i}">${v}</div>`).join('') + '<div class="ypad"></div>';
 }
-tcolFill(tcols.ap, TAP_ITEMS);
+tcolFill(tcols.ap, tapItems());
 tcolFill(tcols.hh, TH_ITEMS);
 tcolFill(tcols.mm, TM_ITEMS);
 

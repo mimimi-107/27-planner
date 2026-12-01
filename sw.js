@@ -5,7 +5,12 @@
    straight to the network.
    Bump CACHE when the shell changes so old copies are dropped.
    ========================================================= */
-const CACHE = 'mp27-v34';
+const CACHE = 'mp27-v35';
+/* mp27-v35: `option` 탭 맨 아래 `언어` 줄에서 `한국어 · English`를 고르면 앱 전체(option·달력·일 모달·
+   Search·check·memo·remember·d-day·전화/메일/주소 시트·토스트·시간 휠)가 영어로 다시 쓰입니다.
+   고른 언어는 localStorage(S.prefs.lang)에 남아 앱을 다시 열어도 그대로이고 기본은 한국어입니다.
+   공휴일·24절기·기념일 이름도 영어 이름으로 바뀌고, Docs 백업은 고른 언어로 적히되 예전 한국어
+   문서도 그대로 복원됩니다. */
 /* mp27-v31: remember 탭이 check · memo와 같은 세 칸(돋보기 검색 · ＋ new · 목록)이 되고, 적기·고치기는
    Search와 같은 종이 Remember 팝업에서 합니다. 일 모달의 반복에 `N일마다`(repeat:'days' · repeatDays:N)가
    붙어 RRULE:FREQ=DAILY;INTERVAL=N · Docs `(3일마다)`로 오갑니다. 폰에서 초점이 간 모든 입력 칸은
