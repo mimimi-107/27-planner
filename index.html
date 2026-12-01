@@ -1316,8 +1316,8 @@ function T(ko, vars){
   if(vars) out = out.replace(/\{(\w+)\}/g, (m,k)=> (vars[k] == null ? m : vars[k]));
   return out;
 }
-function trName(name, shorty){
-  if(!isEN() || !name) return name;
+function trName(name, shorty, force){
+  if((!isEN() && !force) || !name) return name;
   const s = String(name);
   const whole = shorty ? (EN_SHORT[s] || EN_NAME[s]) : EN_NAME[s];
   if(whole) return whole;
@@ -1906,6 +1906,18 @@ const dowLabel = wd => DOW[wd];
 function parseDateQuery(raw){
   const s = String(raw||'').trim();
   if(!s || s.length > 26) return null;
+  /* an English month: `Dec` · `December 25` · `dec 25` */
+  const en = s.match(/^([A-Za-z]{3,9})\.?(?:\s+(\d{1,2}))?$/);
+  if(en){
+    const idx = MON.findIndex(n=>n.replace('.','').toLowerCase() === en[1].toLowerCase().slice(0,3));
+    if(idx >= 0){
+      const m = idx + 1;
+      if(!en[2]) return {kind:'month', year:null, month:m};
+      const d = +en[2];
+      if(d < 1 || d > daysInMonth(S.year, m)) return null;
+      return {kind:'day', year:null, month:m, day:d};
+    }
+  }
   const full = s.match(/^(\d{4})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})\s*일?$/);
   if(full){
     const y = +full[1], m = +full[2], d = +full[3];
@@ -2049,7 +2061,12 @@ function builtinHolidayOn(ds){
 }
 function labelHits(raw){
   const needle = String(raw||'').trim().toLowerCase();
-  if(!needle || needle.length > 14) return [];
+  if(!needle || needle.length > 20) return [];
+  /* the name is read in both languages: `Chuseok` finds 추석 and 추석 still does */
+  const hit = s => !!s && (String(s).toLowerCase().includes(needle)
+    || String(trName(s)).toLowerCase().includes(needle)
+    || String(trName(s, true)).toLowerCase().includes(needle)
+    || String(trName(s, false, true)).toLowerCase().includes(needle));
   const out = [];
   [S.year, S.year+1, S.year-1, S.year+2].forEach(y=>{
     if(y < YEAR_MIN || y > YEAR_MAX) return;
@@ -2058,14 +2075,14 @@ function labelHits(raw){
       for(let d=1;d<=total;d++){
         const ds = iso(y,m,d);
         const hol = builtinHolidayOn(ds);
-        if(hol && hol.toLowerCase().includes(needle)) out.push({date:ds, kind:'hol', label:hol});
+        if(hit(hol)) out.push({date:ds, kind:'hol', label:hol});
         const obs = observanceOn(ds);
-        if(obs && obs[0].toLowerCase().includes(needle)) out.push({date:ds, kind:'ob', label:obs[0]});
+        if(obs && hit(obs[0])) out.push({date:ds, kind:'ob', label:obs[0]});
         const l = lunarDate(ds);
         const feast = lunarFeast(ds, l);
-        if(feast && feast[0].toLowerCase().includes(needle)) out.push({date:ds, kind:'fest', label:feast[0]});
+        if(feast && hit(feast[0])) out.push({date:ds, kind:'fest', label:feast[0]});
         const term = solarTerm(ds);
-        if(term && term.toLowerCase().includes(needle)) out.push({date:ds, kind:'term', label:term});
+        if(hit(term)) out.push({date:ds, kind:'term', label:term});
       }
     }
   });
@@ -3876,7 +3893,8 @@ function parseRememberDate(raw, lunar){
    the solar date a lunar day lands on this year */
 function rememberSearchText(r){
   const parts = [r.title||'', `${pad(r.month)}.${pad(r.day)}`, `${r.month}/${r.day}`,
-                 `${r.month}월 ${r.day}일`, `${pad(r.month)}${pad(r.day)}`];
+                 `${r.month}월 ${r.day}일`, `${MON[r.month-1]} ${r.day}`, `${MON[r.month-1].replace('.','')} ${r.day}`,
+                 `${pad(r.month)}${pad(r.day)}`];
   if(r.lunar){
     const sol = rememberSolarOn(r, S.year);
     if(sol) parts.push(sol.slice(5).replace('-','.'), sol.slice(5).replace('-','/'));
@@ -4025,7 +4043,8 @@ function parseDdayDate(raw){
 function ddaySearchText(dd){
   const ds = String(dd.date || ''), y = ds.slice(0,4), mo = ds.slice(5,7), da = ds.slice(8,10);
   return [dd.title || '', ds, `${y}.${mo}.${da}`, `${y}-${mo}-${da}`, `${y}${mo}${da}`,
-          `${y.slice(2)}.${mo}.${da}`, `${mo}.${da}`, `${mo}/${da}`, `${mo}월 ${+da}일`]
+          `${y.slice(2)}.${mo}.${da}`, `${mo}.${da}`, `${mo}/${da}`, `${mo}월 ${+da}일`,
+          `${MON[mo-1]} ${+da}`]
     .join(' ').toLowerCase();
 }
 /* the tab, laid out like check · memo · remember: the magnifier line, the ＋ new
