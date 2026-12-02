@@ -43,6 +43,8 @@
   --pad:28px;
   /* type scale: the 글씨 크기 option multiplies these by --fs-k */
   --fs-k:1; --num-size:13px; --evt-size:12.2px; --tag-size:9.6px;
+  /* one lane of a long event's highlight, under the day number */
+  --spanh:calc(17px*var(--fs-k));
   --mt-size:13px; --mm-size:10px; --ctext-size:14px; --note-size:13.5px;
 }
 /* ---------- the four papers: one block per theme ----------
@@ -216,7 +218,8 @@ body[data-theme="olive"] .led.on{background:#3E6B48;box-shadow:0 0 0 3px rgba(62
 .cal{border-bottom:1px solid var(--hair)}
 .week{
   position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));
-  height:calc(var(--numh) + var(--rowh)*3 + 9px);
+  /* a week that carries long events grows by one lane per lane they need */
+  height:calc(var(--numh) + var(--rowh)*3 + 9px + var(--lanes,0)*var(--spanh));
   border-top:1px solid var(--hair);
 }
 /* overflow stays visible so a hand-drawn circle around a day number is
@@ -261,6 +264,24 @@ html[lang="en"] .dnum .ltag{margin-left:3px;font-size:calc(var(--tag-size)*.86*v
    date that comes back every year reads apart from one appointment at a glance */
 .evt.rm .bul{border-radius:0;transform:rotate(45deg);background:var(--pen);opacity:.9;width:4.5px;height:4.5px}
 .evt.rm .t{opacity:.95}
+
+/* ---------- a long event: one highlight lane ----------
+   An event with an end date is not a line in each cell but one bar across its
+   days, laid in the lane its week gave it — so two that share a date sit one
+   under the other instead of crossing. The bar is a single element over the
+   week, so the title runs along it and only the real first and last day of the
+   event get a rounded corner; a week boundary cuts it square and carries on. */
+.spanpad{height:calc(var(--lanes,0) * var(--spanh));flex:0 0 auto;pointer-events:none}
+.spanbar{position:absolute;z-index:2;display:flex;align-items:center;
+  height:calc(var(--spanh) - 3px);margin-top:1px;padding:0 4px;border-radius:0;
+  background:var(--cb);color:var(--ct);
+  font-size:calc(var(--evt-size)*var(--fs-k));line-height:1;letter-spacing:-.005em;
+  white-space:nowrap;overflow:hidden;text-align:left;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;transition:filter .15s}
+.spanbar .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.spanbar.st{border-top-left-radius:5px;border-bottom-left-radius:5px}
+.spanbar.en{border-top-right-radius:5px;border-bottom-right-radius:5px}
+.spanbar:hover,.spanbar:focus-visible{filter:brightness(1.04) saturate(1.1)}
 
 /* ---------- yearly ---------- */
 .yhead-row{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin:18px 0 16px;flex-wrap:wrap}
@@ -633,6 +654,25 @@ html[lang="en"] .dnum .ltag{margin-left:3px;font-size:calc(var(--tag-size)*.86*v
 .tfoot button:hover,.tfoot button:focus-visible{background:var(--soft)}
 .tfoot button.ok{font-weight:600}
 .addrow input[type=text]{flex:1 1 auto;height:36px;font-size:calc(13px*var(--fs-k));border-bottom:1px solid var(--dash);padding:0;min-width:0}
+/* the second line of the add row and of the edit form: the last day of a long
+   event, and the colour its highlight takes. Quiet on the paper — a ~, the date
+   and a dot — so the one-line title above keeps the room it had. */
+.efield{display:flex;align-items:center;gap:7px;margin-top:8px;min-width:0}
+.efield .et{font-family:var(--disp);font-style:italic;font-weight:600;font-size:calc(13px*var(--fs-k));opacity:.42;flex:0 0 auto;line-height:1}
+.efield input{width:calc(104px*var(--fs-k));height:30px;font-size:calc(12.5px*var(--fs-k));letter-spacing:.02em;
+  font-variant-numeric:tabular-nums;border-bottom:1px solid var(--dash);min-width:0;padding:0}
+.efield input::placeholder{font-style:normal;font-size:calc(11.5px*var(--fs-k));letter-spacing:.02em}
+.efield .elab{font-size:calc(10.5px*var(--fs-k));letter-spacing:.02em;opacity:.42;white-space:nowrap}
+.hldot{display:inline-block;width:14px;height:14px;border-radius:50%;flex:0 0 auto;background:var(--c);
+  border:1px solid rgba(var(--ink-rgb),.28);box-shadow:0 0 0 2px var(--paper)}
+button.hldot{cursor:pointer;transition:transform .12s}
+/* a hollow dot is the paper's own highlight: no colour chosen yet */
+.hldot.hollow{background:transparent;border-style:dashed;border-color:rgba(var(--ink-rgb),.45)}
+button.hldot:hover,button.hldot:focus-visible{transform:scale(1.12)}
+.dedit .efield{flex:1 0 100%;margin-top:2px}
+/* a long event's own line in the day modal: its colour, then the words */
+.ditem .hld{margin-right:1px;vertical-align:-1px}
+.ditem .dspan{font-size:calc(9.5px*var(--fs-k));letter-spacing:.02em;opacity:.72;margin-left:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .addrow button{height:36px;display:inline-flex;align-items:center;flex:0 0 auto;font-family:var(--disp);font-style:italic;font-weight:600;font-size:calc(14px*var(--fs-k));letter-spacing:.05em;padding:0 12px;border:1px solid var(--hair)}
 .addrow button:hover{background:var(--ink);color:var(--paper)}
 .empty{font-size:calc(12px*var(--fs-k));opacity:.45;padding:18px 0}
@@ -720,13 +760,19 @@ html[lang="en"] .dnum .ltag{margin-left:3px;font-size:calc(var(--tag-size)*.86*v
 .palette-pop .sw{width:18px;height:18px}
 /* a calendar's colour grid: paper, hairline and ink — eight hues across, five
    tones down. No spectrum, no slider, no eyedropper, no native picker. */
-.calpop{position:fixed;left:0;top:0;z-index:56;display:none;grid-template-columns:repeat(8,20px);gap:7px;padding:11px;background:var(--paper);border:1px solid var(--hair);border-radius:2px;box-shadow:0 14px 34px rgba(0,0,0,.18);animation:fade .13s ease}
+.calpop{position:fixed;left:0;top:0;z-index:74;display:none;grid-template-columns:repeat(8,20px);gap:7px;padding:11px;background:var(--paper);border:1px solid var(--hair);border-radius:2px;box-shadow:0 14px 34px rgba(0,0,0,.18);animation:fade .13s ease}
 .calpop.on{display:grid}
 .calpop .gsw{-webkit-appearance:none;appearance:none;position:relative;width:20px;height:20px;padding:0;margin:0;border:1px solid rgba(var(--ink-rgb),.22);border-radius:50%;background:var(--c);cursor:pointer;transition:transform .12s ease,border-color .12s ease}
 .calpop .gsw:hover{border-color:rgba(var(--ink-rgb),.55);transform:scale(1.09)}
 .calpop .gsw:focus-visible{outline:1.5px solid var(--ink);outline-offset:1.5px}
 .calpop .gsw.on{border-color:transparent}
 .calpop .gsw.on::after{content:'';position:absolute;left:50%;top:50%;width:8px;height:4px;border-left:1.6px solid rgba(255,255,255,.95);border-bottom:1.6px solid rgba(255,255,255,.95);transform:translate(-50%,-64%) rotate(-45deg)}
+/* the one swatch that means "no colour of my own": the paper's own highlight */
+.calpop .gdef{grid-column:1/-1;display:flex;align-items:center;justify-content:center;height:23px;margin-top:3px;
+  font-family:var(--ui);font-size:calc(10.5px*var(--fs-k));letter-spacing:.05em;color:var(--ink);
+  opacity:.55;border:1px solid rgba(var(--ink-rgb),.24);border-radius:2px;transition:opacity .14s,border-color .14s}
+.calpop .gdef:hover{opacity:.9}
+.calpop .gdef.on{opacity:1;border-color:rgba(var(--ink-rgb),.6)}
 
 /* ---------- responsive ---------- */
 @media (max-width:1024px){
@@ -736,7 +782,7 @@ html[lang="en"] .dnum .ltag{margin-left:3px;font-size:calc(var(--tag-size)*.86*v
 }
 @media (max-width:760px){
   :root{--pad:16px;--numh:21px;--rowh:24px;--num-size:12px;--evt-size:9.8px;--tag-size:8.4px;
-        --ctext-size:16px;--note-size:16px;--mt-size:13px;--mm-size:10px}
+        --spanh:calc(16px*var(--fs-k));--ctext-size:16px;--note-size:16px;--mt-size:13px;--mm-size:10px}
   .seg .sg{padding:5px 8px;font-size:calc(11px*var(--fs-k))}
   .navin{padding:10px var(--pad) 8px;gap:clamp(14px,2.4vw,31px)}
   .mhead{margin:10px 0 22px}
@@ -803,6 +849,8 @@ html[lang="en"] .dnum .ltag{margin-left:3px;font-size:calc(var(--tag-size)*.86*v
   .ctext{font-size:max(16px,calc(var(--ctext-size)*var(--fs-k)))}
   .search{font-size:max(16px,calc(16px*var(--fs-k)))}
   .addrow input[type=text]{font-size:max(16px,calc(13px*var(--fs-k)))}
+  /* the same 16px floor on the end-date line: iOS must not zoom the sheet */
+  .efield input{font-size:max(16px,calc(12.5px*var(--fs-k)));width:calc(112px*var(--fs-k))}
   .time-wrap .tbtn{font-size:max(13px,calc(12.5px*var(--fs-k)))}
   .ruled textarea,.ruled .mview{font-size:max(16px,calc(var(--note-size)*var(--fs-k)))}
   /* the backstop: any field with no size rule of its own still starts at 16px on
@@ -1412,6 +1460,10 @@ const EN = {
   '며칠마다':'every N days', '일마다':'days',
   '이 날의 일정이 없습니다.':'nothing on this day.',
   '일정 입력':'add an event',
+  /* --- a long event --- */
+  '종료일':'end date', '하이라이트 색':'highlight colour', '하이라이트 색 {n}':'highlight colour {n}',
+  '기본':'paper default', '종료일을 확인해 주세요':'check the end date',
+  '종료일이 시작일보다 앞서요':'the end date comes before the start',
   '추가한 일정은 Google Calendar로도 전송됩니다 (양방향 동기화).':'the event is sent to Google Calendar too (two-way sync).',
   'Google Calendar를 연결하면 이 일정이 캘린더에도 저장됩니다.':'connect Google Calendar and this is saved there too.',
   /* --- repeating --- */
@@ -1614,7 +1666,7 @@ function applyLang(){
   if(cmm) cmm.setAttribute('aria-label', isEN() ? 'minute' : '분');
   const ypop = document.getElementById('ypop'); if(ypop) ypop.setAttribute('aria-label', T('연도 선택'));
   const ywheel = document.getElementById('ywheel'); if(ywheel) ywheel.setAttribute('aria-label', T('연도'));
-  const calpop = document.getElementById('calpop'); if(calpop) calpop.setAttribute('aria-label', T('달력 색'));
+  const calpop = document.getElementById('calpop'); if(calpop) calpop.setAttribute('aria-label', T('색 고르기'));
 }
 
 const pad = n => String(n).padStart(2,'0');
@@ -1919,6 +1971,11 @@ let editRepeat = null;   // the repeat the edit form is showing (null = the even
 let newRepeat = 'none';  // the repeat picked for the event about to be added
 let editRepeatDays = DAYS_REPEAT_DEFAULT;  // N일마다 of the edit form
 let newRepeatDays = DAYS_REPEAT_DEFAULT;   // N일마다 of the add row
+/* the long-event line: the end date as it is being typed, and the highlight
+   colour picked for the event about to be added (null = the paper's default) */
+let editEnd = '';
+let newEnd = '';
+let newColorIdx = null;
 let searchQ = '';        // what is typed into the search sheet
 let searchModalOpen = false;
 let pendingOpenDay = null;   // a search hit that must open its day modal after the jump
@@ -2043,6 +2100,51 @@ function daysFieldValue(id, fallback){
   if(!(n >= 1)) return (fallback >= 1 && fallback <= 365) ? fallback : DAYS_REPEAT_DEFAULT;
   return Math.min(365, n);
 }
+/* ---------- a long event: date … endDate ----------
+   endDate is the last day the event covers. Missing, unreadable, or the start
+   day itself all mean the same thing: one day. The span is kept as a length in
+   days on the base event, so a repeating long event keeps its length at every
+   회차 instead of carrying a fixed calendar date. */
+function spanLenOf(ev){
+  const end = String((ev && ev.endDate) || '');
+  if(!ev || !ev.date || !/^\d{4}-\d{2}-\d{2}$/.test(end)) return 0;
+  const n = dayNum(end) - dayNum(ev.date);
+  return n > 0 ? n : 0;
+}
+const isSpan = ev => spanLenOf(ev) > 0;
+const spanEndOf = (ev, ds) => isoFromDay(dayNum(ds) + spanLenOf(ev));
+/* the end date as she may write it: 2026-12-05 · 2026.12.5 · 2026/12/5 ·
+   20261205 · 261205 · 12.5 · 12/5 · 1205. A month and day alone take the start
+   year. '' means no end (one day); null means it could not be read. */
+function parseEndDate(raw, startISO){
+  const s = String(raw == null ? '' : raw).replace(/\s+/g, '');
+  if(!s) return '';
+  const sy = +String(startISO || iso(S.year, 1, 1)).slice(0,4);
+  const build = (y, m, d) => (m >= 1 && m <= 12 && d >= 1 && d <= daysInMonth(y, m)) ? iso(y, m, d) : null;
+  let q;
+  if((q = s.match(/^(\d{4})[.\-\/년](\d{1,2})[.\-\/월](\d{1,2})일?$/))) return build(+q[1], +q[2], +q[3]);
+  if((q = s.match(/^(\d{4})(\d{2})(\d{2})$/))) return build(+q[1], +q[2], +q[3]);
+  if((q = s.match(/^(\d{2})(\d{2})(\d{2})$/))) return build(2000 + +q[1], +q[2], +q[3]);
+  if((q = s.match(/^(\d{1,2})[.\-\/](\d{1,2})$/))) return build(sy, +q[1], +q[2]);
+  if((q = s.match(/^(\d{2})(\d{2})$/))) return build(sy, +q[1], +q[2]);
+  return null;
+}
+/* read a field against the day the event starts, and keep the end on or after it */
+function endFromField(raw, startISO){
+  const got = parseEndDate(raw, startISO);
+  if(got === '') return {ok:true, end:''};
+  if(!got) return {ok:false, why:'bad'};
+  if(dayNum(got) < dayNum(startISO)) return {ok:false, why:'before'};
+  return {ok:true, end: dayNum(got) === dayNum(startISO) ? '' : got};
+}
+/* does this event cover this date — its start, a 회차, or a day inside a span? */
+function coversOn(ev, ds){
+  if(occursOn(ev, ds)) return true;
+  const len = spanLenOf(ev);
+  if(!len) return false;
+  for(let i=1;i<=len;i++){ if(occursOn(ev, isoFromDay(dayNum(ds)-i))) return true; }
+  return false;
+}
 /* does this event land on this date? only dates on or after its own count */
 function occursOn(ev, ds){
   if(!ev || !ev.date || !ds) return false;
@@ -2132,11 +2234,25 @@ function addSkipDate(ev, ds){
 }
 /* one event as it reads on one date — a copy, so the series itself never moves */
 function occurrence(ev, ds){
-  return Object.assign({}, ev, {date: ds, occDate: ds, repeat: repeatOf(ev), done: occDone(ev, ds)});
+  const out = Object.assign({}, ev, {date: ds, occDate: ds, repeat: repeatOf(ev), done: occDone(ev, ds)});
+  const len = spanLenOf(ev);
+  if(len) out.endDate = isoFromDay(dayNum(ds) + len);
+  return out;
 }
+/* every event that touches this day: its own date, a repeating 회차, or a day
+   inside a long event's span. A span day still reports at its start (occDate),
+   so a tick or a 수정 lands on the 회차 it belongs to. */
 function eventsOn(date){
   const out = [];
-  (S.events||[]).forEach(ev=>{ if(occursOn(ev, date)) out.push(occurrence(ev, date)); });
+  (S.events||[]).forEach(ev=>{
+    if(occursOn(ev, date)){ out.push(occurrence(ev, date)); return; }
+    const len = spanLenOf(ev);
+    if(!len) return;
+    for(let i=1;i<=len;i++){
+      const startDs = isoFromDay(dayNum(date)-i);
+      if(occursOn(ev, startDs)){ const o = occurrence(ev, startDs); o.shownOn = date; out.push(o); return; }
+    }
+  });
   return out.sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));
 }
 function monthOccurrences(y,m){ return eventsInRange(iso(y,m,1), iso(y,m,daysInMonth(y,m))); }
@@ -2144,13 +2260,16 @@ function eventsInRange(from, to){
   const out = [];
   (S.events||[]).forEach(ev=>{
     if(!ev || !ev.date) return;
+    const len = spanLenOf(ev);
     if(repeatOf(ev) === 'none'){
-      if(ev.date >= from && ev.date <= to) out.push(occurrence(ev, ev.date));
+      /* a long event belongs to a range it only reaches into, too */
+      if(ev.date <= to && isoFromDay(dayNum(ev.date) + len) >= from) out.push(occurrence(ev, ev.date));
       return;
     }
-    let ds = nextOnOrAfter(ev, from), guard = 0;
+    let ds = nextOnOrAfter(ev, len ? isoFromDay(dayNum(from) - len) : from), guard = 0;
     while(ds && ds <= to && guard++ < 400){
-      if(!(Array.isArray(ev.skipDates) && ev.skipDates.indexOf(ds) >= 0)) out.push(occurrence(ev, ds));
+      const inRange = isoFromDay(dayNum(ds) + len) >= from;
+      if(inRange && !(Array.isArray(ev.skipDates) && ev.skipDates.indexOf(ds) >= 0)) out.push(occurrence(ev, ds));
       ds = nextOccurrence(ev, ds);
     }
   });
@@ -2446,12 +2565,15 @@ function searchResultsHTML(raw){
     const wd = wdayLabel(new Date(y, m-1, d).getDay());
     const ink = calColorOf(calById(e.calendarId));
     const rep = repeatLabel(e);
+    /* a long event says its last day beside its first, so a hit reads as a span */
+    const span = isSpan(e) ? `<span class="sr-r">~${shortDate(e.endDate)}</span>` : '';
     parts.push(`<button class="sres" data-act="search-go" data-jump="day" data-val="${e.date}">
       <span class="sr-d">${y !== S.year ? `<span class="sr-y">${y}</span>` : ''}${pad(m)}.${pad(d)}</span>
       <span class="sr-w">(${wd})</span>
       ${e.time ? `<span class="sr-t">${e.time}</span>` : ''}
       <span class="sr-b"${ink ? ` style="color:${ink}"` : ''}></span>
       <span class="sr-l"${ink ? ` style="color:${ink}"` : ''}>${esc(e.title)}</span>
+      ${span}
       ${rep ? `<span class="sr-r">${rep}</span>` : ''}
     </button>`);
   });
@@ -2817,6 +2939,82 @@ const CAL_PALETTE = [
   '#943a27', '#754f1f', '#585a23', '#2f604c', '#355982', '#484fa0', '#7d4178', '#6e513b'
 ];
 let calPopAnchor = null;
+
+/* ---------- the highlight colours: one set for each paper ----------
+   A long event is a line of highlighter ink across its days, so the colours are
+   read against the paper they lie on, never on their own: calm watercolours on
+   Pure White and Warm Cream (the words stay the dark ink), earth and botanical
+   tones on Sage Olive, and chalky glow tones on Slate Navy, where the paper is
+   dark and the ink light — a deep tint there would swallow the words.
+   A colour is remembered by its place in the set (colorIdx), not by its hex, so
+   picking `2` on one paper gives that paper's own third tone when the paper
+   changes. A hex of her own (ev.color) is kept as it is, and the words on it are
+   pushed darker or brighter until they read. */
+const HILITE_SETS = {
+  white: ['#b7cde4','#d2b3c7','#b2d0b1','#e2cf95','#b3bddf','#ddbaa1','#a3cfc5','#c7bad9'],
+  cream: ['#dcb79f','#d3ba8c','#c3c98f','#a6c6b2','#a4bbd6','#bdb5d5','#d8b0c4','#cdbfa2'],
+  olive: ['#cdc07f','#dcb181','#a2bd95','#e2cd92','#95af9f','#bfa0b5','#d8b47c','#a2b3c4'],
+  navy:  ['#f2e2bb','#bfdbe8','#f3c5b7','#d1c6ea','#cae2ca','#ebcfdb','#dde6b3','#e9d7c3']
+};
+/* how much of the colour the paper shows through the bar */
+const HILITE_ALPHA = {white:.46, cream:.46, olive:.52, navy:.32};
+/* the paper and the ink each theme is drawn with, for reading the contrast */
+const PAPER_HEX = {white:'#ffffff', cream:'#ede4d2', olive:'#a3ad77', navy:'#48516c'};
+const INK_HEX = {white:'#111111', cream:'#4b648c', olive:'#2e331f', navy:'#c3b89b'};
+function themeId(){ return HILITE_SETS[S.theme] ? S.theme : 'cream'; }
+function hiliteSet(){ return HILITE_SETS[themeId()]; }
+function hexRgb(h){
+  const s = String(h || '').replace('#','');
+  return [parseInt(s.slice(0,2),16) || 0, parseInt(s.slice(2,4),16) || 0, parseInt(s.slice(4,6),16) || 0];
+}
+const rgbOf = a => `rgb(${a[0]},${a[1]},${a[2]})`;
+function blendRgb(fg, bg, t){ const A = hexRgb(fg), B = hexRgb(bg); return [0,1,2].map(i=>Math.round(A[i]*t + B[i]*(1-t))); }
+function mixRgb(fg, to, t){ const A = hexRgb(fg), B = hexRgb(to); return [0,1,2].map(i=>Math.round(A[i]*(1-t) + B[i]*t)); }
+function lumRgb(rgb){
+  const f = v => { v /= 255; return v <= 0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4); };
+  return 0.2126*f(rgb[0]) + 0.7152*f(rgb[1]) + 0.0722*f(rgb[2]);
+}
+function contrastRgb(a, b){
+  const x = lumRgb(a), y = lumRgb(b);
+  return (Math.max(x,y) + 0.05) / (Math.min(x,y) + 0.05);
+}
+/* the colour an event's highlight takes on this paper: its own hex when it has
+   one, else the tone its colorIdx names in this paper's set */
+function hiliteHex(ev){
+  const own = String((ev && ev.color) || '').toLowerCase();
+  if(/^#[0-9a-f]{6}$/.test(own)) return own;
+  const set = hiliteSet();
+  const i = (ev && Number.isInteger(ev.colorIdx) && ev.colorIdx >= 0) ? ev.colorIdx % set.length : 0;
+  return set[i];
+}
+/* the bar's two colours: a soft tint of the ink for the paper to glow through,
+   and words that read on that tint — the colour itself, or a deeper take of it */
+function hilitePaint(ev){
+  const t = themeId();
+  const hex = hiliteHex(ev);
+  const paper = PAPER_HEX[t] || PAPER_HEX.cream;
+  const alpha = HILITE_ALPHA[t] || .24;
+  const under = blendRgb(hex, paper, alpha);
+  const away = t === 'navy' ? '#ffffff' : '#000000';
+  /* the light papers need the deeper 4.4 for small words; on navy the chalk
+     tone itself is the ink, and pushing it to white would lose the colour */
+  const need = t === 'navy' ? 3.0 : 4.4;
+  let ink = hexRgb(hex), best = contrastRgb(ink, under);
+  if(best < need){
+    for(const k of [0.3, 0.45, 0.6, 0.75, 0.9]){
+      const cand = mixRgb(hex, away, k);
+      const c = contrastRgb(cand, under);
+      if(c > best){ best = c; ink = cand; }
+      if(c >= need) break;
+    }
+  }
+  /* still weak (a very light custom hex on navy, say): fall back to the paper's ink */
+  if(best < 3){
+    const themeInk = hexRgb(INK_HEX[t] || '#4b648c');
+    if(contrastRgb(themeInk, under) > best) ink = themeInk;
+  }
+  return { bg: `rgba(${hexRgb(hex).join(',')},${alpha})`, ink: rgbOf(ink) };
+}
 function closeCalPop(){
   const pop = document.getElementById('calpop');
   if(calPopAnchor) calPopAnchor.classList.remove('on');
@@ -2837,6 +3035,35 @@ function openCalColorPop(cid, anchor){
   pop.classList.add('on');
   const w = pop.offsetWidth, h = pop.offsetHeight, r = anchor.getBoundingClientRect(), m = 8;
   /* the pinned year bar owns the foot of the screen: the grid stops above it */
+  const bar = document.querySelector('.yearbar');
+  const barH = bar ? Math.max(0, window.innerHeight - bar.getBoundingClientRect().top) : 0;
+  const floor = window.innerHeight - barH - m;
+  const left = Math.max(m, Math.min(r.left + r.width/2 - w/2, window.innerWidth - w - m));
+  let top = r.bottom + 8;
+  if(top + h > floor) top = Math.max(m, Math.min(r.top - h - 8, floor - h));
+  pop.style.left = Math.round(left) + 'px';
+  pop.style.top = Math.round(top) + 'px';
+  pop.style.visibility = '';
+  calPopAnchor = anchor;
+  anchor.classList.add('on');
+}
+/* the highlight colours of a long event: this paper's own set in the same grid,
+   with `기본` for "no colour of mine". val is the event id, or 'new' for the row
+   that has not been added yet. */
+function openEvColorPop(val, anchor){
+  const pop = document.getElementById('calpop');
+  if(!pop || !anchor) return;
+  const ev = val === 'new' ? null : (S.events||[]).find(x=>x.id === val);
+  const cur = val === 'new' ? newColorIdx : (ev ? ((ev.color && /^#[0-9a-f]{6}$/i.test(ev.color)) ? null : (Number.isInteger(ev.colorIdx) ? ev.colorIdx : 0)) : 0);
+  const set = hiliteSet();
+  pop.innerHTML = set.map((h,i)=>{
+    return `<button type="button" class="gsw${cur === i ? ' on' : ''}" data-act="ev-color" data-val="${esc(val)}" data-idx="${i}"
+      style="--c:${h}" aria-label="${esc(T('하이라이트 색 {n}',{n:i+1}))}" title="${esc(T('하이라이트 색'))}"></button>`;
+  }).join('') + `<button type="button" class="gdef${cur == null ? ' on' : ''}" data-act="ev-color" data-val="${esc(val)}" data-idx="-1">${T('기본')}</button>`;
+  /* placed like the calendar's own grid: beside its dot, whole, above the year bar */
+  pop.style.visibility = 'hidden';
+  pop.classList.add('on');
+  const w = pop.offsetWidth, h = pop.offsetHeight, r = anchor.getBoundingClientRect(), m = 8;
   const bar = document.querySelector('.yearbar');
   const barH = bar ? Math.max(0, window.innerHeight - bar.getBoundingClientRect().top) : 0;
   const floor = window.innerHeight - barH - m;
@@ -2929,15 +3156,24 @@ function yearRange(year){
 }
 function googleEventBody(e){
   const body = {summary: e.title || T('제목 없음')};
+  /* a long event is all-day across its span; Google's end.date is exclusive, so
+     the last day it covers is +1 (12.02–12.05 goes out as 12.02 → 12.06) */
+  const lastDay = (e.endDate && /^\d{4}-\d{2}-\d{2}$/.test(e.endDate) && e.endDate > e.date) ? e.endDate : e.date;
   if(e.time){
     const [h, mi] = e.time.split(':').map(Number);
-    const end = new Date(`${e.date}T${pad(h)}:${pad(mi)}:00`);
+    let end;
+    if(lastDay !== e.date){
+      const [eh, emi] = (e.time).split(':').map(Number);
+      end = new Date(`${lastDay}T${pad(eh)}:${pad(emi)}:00`);
+    }else{
+      end = new Date(`${e.date}T${pad(h)}:${pad(mi)}:00`);
+    }
     end.setMinutes(end.getMinutes() + 60);
     body.start = {dateTime: `${e.date}T${e.time}:00`, timeZone: GOOGLE_TZ};
     body.end = {dateTime: `${end.getFullYear()}-${pad(end.getMonth()+1)}-${pad(end.getDate())}T${pad(end.getHours())}:${pad(end.getMinutes())}:00`, timeZone: GOOGLE_TZ};
   }else{
     body.start = {date: e.date};
-    body.end = {date: nextDay(e.date)};
+    body.end = {date: nextDay(lastDay)};
   }
   /* an repeating event goes to Google as a series, so its rule travels with it */
   const rr = repeatRRULE(e);
@@ -3031,6 +3267,14 @@ async function calendarSync(){
         if(!date) return;
         const time = start.dateTime ? start.dateTime.slice(11, 16) : '';
         const title = (it.summary || '(제목 없음)').trim();
+        /* an all-day event ending a day or more after it starts is a span:
+           Google's end.date is exclusive, so the last day she sees is one before */
+        const gEnd = (it.end && it.end.date) || '';
+        let endDate = '';
+        if(!time && /^\d{4}-\d{2}-\d{2}$/.test(gEnd)){
+          const lastSeen = isoFromDay(dayNum(gEnd) - 1);
+          if(lastSeen > date) endDate = lastSeen;
+        }
         const series = it.recurringEventId || null;      // this instance belongs to a series
         const rep = repeatFromGoogle(it);                // {repeat, repeatDays} | null
         const repVal = rep ? rep.repeat : 'none';
@@ -3051,10 +3295,13 @@ async function calendarSync(){
           /* an instance of a series adopts the series id, so the remaining instances
              find their base event on the next pass instead of becoming copies */
           ev.googleId = series || it.id; ev.calendarId = cid; ev.date = date; ev.time = time; ev.title = title; ev.source = 'google';
+          if(endDate) ev.endDate = endDate; else if(ev.endDate) delete ev.endDate;
           if(rep) applyRepeat(ev, rep);
         }else{
-          S.events.push({id:uid(), date, time, title, done:false, source:'google', googleId: it.id, calendarId: cid,
-            repeat: repVal, repeatDays: rep && rep.repeat==='days' ? rep.repeatDays : 0, doneDates:{}, skipDates:[]});
+          const fresh = {id:uid(), date, time, title, done:false, source:'google', googleId: it.id, calendarId: cid,
+            repeat: repVal, repeatDays: rep && rep.repeat==='days' ? rep.repeatDays : 0, doneDates:{}, skipDates:[]};
+          if(endDate) fresh.endDate = endDate;
+          S.events.push(fresh);
         }
         pulled++;
       });
@@ -3119,6 +3366,9 @@ function backupScheduleRows(){
     const m = +ds.slice(5,7);
     (rows[m] = rows[m] || []).push({date: ds, time: ev.time || '', title: ev.title || '', repeat: rep,
       repeatDays: rep === 'days' ? repeatDaysOf(ev) : 0,
+      endDate: spanLenOf(ev) ? spanEndOf(ev, ds) : '',
+      color: (ev.color && /^#[0-9a-f]{6}$/i.test(ev.color)) ? ev.color.toLowerCase() : '',
+      colorIdx: Number.isInteger(ev.colorIdx) ? ev.colorIdx : null,
       skipDates: (ev.skipDates||[]).filter(d=>String(d).slice(0,4) === String(year))});
   });
   Object.keys(rows).forEach(m=>rows[m].sort((a,b)=>a.date.localeCompare(b.date) || a.time.localeCompare(b.time)));
@@ -3150,8 +3400,13 @@ function backupDocText(){
            Doc writes the day as 12/08 and the mark as [skipped …]; the parser
            reads both languages either way. */
         const skip = (r.skipDates && r.skipDates.length) ? ` [${isEN()?'skipped':'건너뜸'} ${r.skipDates.join(',')}]` : '';
+        /* the last day of a long event and the colour of its highlight: the end
+           date in full, and the colour as a hex of her own or its place in the
+           paper's set — a place follows the paper when it is restored elsewhere */
+        const span = r.endDate ? ` [~${r.endDate}]` : '';
+        const col = r.color ? ` [hl ${r.color}]` : (r.colorIdx != null ? ` [hl ${r.colorIdx}]` : '');
         const when = isEN() ? `${+r.date.slice(5,7)}/${+r.date.slice(8,10)}` : `${+r.date.slice(8,10)}일`;
-        lines.push(`· ${when} ${r.time ? r.time + ' ' : ''}${r.title}${tag}${skip}`);
+        lines.push(`· ${when} ${r.time ? r.time + ' ' : ''}${r.title}${span}${col}${tag}${skip}`);
       });
     });
     else lines.push(T('(없음)'));
@@ -3256,11 +3511,32 @@ function parseBackupDoc(raw){
             }
             title = title.slice(0, tag.index).trim();
           }
-          out.events.push({
-            id:uid(), date: iso(year, month, day), time: me[2] || '', title,
+          /* [~2026-12-05] the last day of a long event, [hl #be8175] a colour of
+             her own or [hl 2] its place in the paper's set. Both sit at the end
+             of the line and in either order, so both are taken off in a loop. */
+          let endDate = '', color = '', colorIdx = null;
+          for(let k=0;k<3;k++){
+            const sp = title.match(/\s*\[~(\d{4}-\d{2}-\d{2})\]\s*$/);
+            if(sp){ endDate = sp[1]; title = title.slice(0, sp.index).trim(); continue; }
+            const hl = title.match(/\s*\[hl\s+(?:#([0-9a-f]{6})|(\d{1,2}))\]\s*$/i);
+            if(hl){
+              if(hl[1]) color = '#' + hl[1].toLowerCase();
+              else colorIdx = Number(hl[2]);
+              title = title.slice(0, hl.index).trim();
+              continue;
+            }
+            break;
+          }
+          const rowDate = iso(year, month, day);
+          const evRow = {
+            id:uid(), date: rowDate, time: me[2] || '', title,
             done:false, source:'local', googleId:null, calendarId:'primary',
             repeat, repeatDays, doneDates:{}, skipDates
-          });
+          };
+          if(endDate && endDate > rowDate) evRow.endDate = endDate;
+          if(color) evRow.color = color;
+          else if(colorIdx != null && colorIdx >= 0) evRow.colorIdx = colorIdx;
+          out.events.push(evRow);
         }
       }
       continue;
@@ -4031,6 +4307,48 @@ function penPick(ds){
   for(let i=0;i<ds.length;i++) h = (h * 31 + ds.charCodeAt(i)) % 9973;
   return h % PEN_PATHS.length;
 }
+/* a date as the paper writes it short: 12.02, or 12/2 in English */
+const shortDate = ds => isEN() ? `${+ds.slice(5,7)}/${+ds.slice(8,10)}` : `${ds.slice(5,7)}.${ds.slice(8,10)}`;
+const spanRangeLabel = ev => `${shortDate(ev.date)} – ${shortDate(ev.endDate)}`;
+
+/* ---------- the long events of one week: segments and lanes ----------
+   Every week row is seven consecutive days (the padding days beside a month
+   count too, so a bar runs to the edge instead of stopping in mid-air). A long
+   event gives that week one segment — the part of its span inside these seven
+   days — and each segment takes the first lane whose last bar already ends
+   before it starts. So two events that share a date sit one under the other,
+   while an event keeps one height for the whole week it crosses. */
+function spanSegmentsForWeek(dates){
+  const first = dates[0], last = dates[6];
+  const segs = [];
+  (S.events||[]).forEach(ev=>{
+    const len = spanLenOf(ev);
+    if(!len) return;
+    let ds = nextOnOrAfter(ev, isoFromDay(dayNum(first) - len));
+    let guard = 0;
+    while(ds && ds <= last && guard++ < 40){
+      const end = isoFromDay(dayNum(ds) + len);
+      if(end >= first && !(Array.isArray(ev.skipDates) && ev.skipDates.indexOf(ds) >= 0)){
+        segs.push({ev, start:ds, end,
+          sIdx: Math.max(0, dayNum(ds) - dayNum(first)),
+          eIdx: Math.min(6, dayNum(end) - dayNum(first)),
+          starts: ds >= first, ends: end <= last, lane: 0});
+      }
+      if(repeatOf(ev) === 'none') break;
+      ds = nextOccurrence(ev, ds);
+    }
+  });
+  /* the one that starts first (and runs longest) takes the top lane */
+  segs.sort((a,b)=> a.sIdx - b.sIdx || (b.eIdx - b.sIdx) - (a.eIdx - a.sIdx) || a.start.localeCompare(b.start));
+  const laneEnd = [];
+  segs.forEach(s=>{
+    let lane = 0;
+    while(lane < laneEnd.length && laneEnd[lane] >= s.sIdx) lane++;
+    laneEnd[lane] = s.eIdx;
+    s.lane = lane;
+  });
+  return {segs, lanes: laneEnd.length};
+}
 function renderMonthly(){
   const y = S.year, m = R.month;
   const total = daysInMonth(y,m);
@@ -4038,54 +4356,72 @@ function renderMonthly(){
   const firstDow = new Date(y, m-1, 1).getDay();          // 0 = Sunday
   const lead = ws==='m' ? (firstDow + 6) % 7 : firstDow;
   const rows = Math.ceil((lead + total) / 7);      // 4, 5 or 6 weeks — only the rows this month spans
-  const cells = [];
-  for(let i=0;i<rows*7;i++){
-    const day = i - lead + 1;
-    if(day<1 || day>total){ cells.push('<div class="cell pad"></div>'); continue; }
-    const ds = iso(y,m,day);
-    const wd = ws==='m' ? (i%7 + 1) % 7 : i%7;            // 0 = Sunday … 6 = Saturday
-    const hol = holidayOn(ds);
-    const tag = dayTag(ds, hol);
-    const cls = ['cell', wd===6?'sat':'', wd===0?'sun':'', hol?'hol':'', ds===todayISO()?'today':''].filter(Boolean).join(' ');
-    const evs = eventsOn(ds);
-    /* the days that come back every year come first: a 기일 or a 생신 is what the
-       page is for, and a pencil circle marks it like any other written day */
-    const rms = remembersOn(ds);
-    const dds = ddaysOn(ds);
-    const rmLines = rms.slice(0,3).map(r=>
-      `<div class="evt rm"><span class="bul"></span><span class="t">${esc(r.title)}</span></div>`).join('');
-    /* a d-day sits right under the remember days and ahead of the appointments */
-    const ddLines = dds.slice(0, Math.max(0, 3 - Math.min(3, rms.length))).map(dd=>
-      `<div class="evt dd"><span class="bul"></span><span class="t">${esc(dd.title)}</span><span class="ddc">${ddayLabel(dd)}</span></div>`).join('');
-    const lines = rmLines + ddLines + evs.slice(0, Math.max(0, 3 - Math.min(3, rms.length + dds.length))).map(e=>{
-      const ink = calColorOf(calById(e.calendarId));
-      const cls = ['evt', e.source==='google'?'g':'', e.done?'done':'', ink?'csec':''].filter(Boolean).join(' ');
-      return `<div class="${cls}"${calInk(e.calendarId)}>
-        <span class="bul"></span>${e.time?`<span class="tm">${e.time}</span>`:''}<span class="t">${esc(e.title)}</span></div>`;
-    }).join('');
-    const marked = rms.length + dds.length + evs.length;
-    const circle = prefOn('pencilCircle') && marked;
-    /* a secondary/shared calendar's event colours the loop, so a shared day stands
-       out at a glance; primary and local days keep the theme's own pencil */
-    const penInk = evs.reduce((hit,e)=> hit || calColorOf(calById(e.calendarId)), null);
-    const pen = circle ? `<svg class="pen${day>9?' d2':''}${penInk?' sec':''}" viewBox="0 0 30 24" aria-hidden="true"${penInk?` style="color:${penInk}"`:''}><path d="${PEN_PATHS[penPick(ds)]}"/></svg>` : '';
-    /* the grid keeps three lines; a fourth event is counted in the corner */
-    const more = marked > 3 ? `<div class="more">+${marked-3}</div>` : '';
-    const dcls = circle ? (' circled' + (day>9 ? ' d2' : '')) : '';
-    const ccls = cls + (marked > 3 ? ' more4' : '');
-    const l = (prefOn('lunar') && usesLunar()) ? lunarDate(ds) : null;
-    const obs = observanceOn(ds);
-    const title = [hol ? trName(hol) : null, (obs && !hol) ? trName(obs[0]) : null,
-                   l ? T('음력 {m}.{d}',{m:l.m,d:l.d}) : null,
-                   rms.length ? rms.map(r=>r.title).join(' · ') : null,
-                   dds.length ? dds.map(d=>`${d.title} ${ddayLabel(d)}`).join(' · ') : null].filter(Boolean).join(' · ');
-    const tagHTML = tag ? `<span class="ltag ${tag.cls}"><span class="f">${esc(trName(tag.full))}</span><span class="s">${esc(trName(tag.short,true))}</span></span>` : '';
-    cells.push(`<div class="${ccls}" data-act="open-day" data-val="${ds}"${title?` title="${esc(title)}"`:''}><div class="dnum${dcls}"><span class="dnum-n">${day}${pen}</span>${tagHTML}</div><div class="evts">${lines}</div>${more}</div>`);
-  }
+  /* the first column of the grid, so every week row knows its seven real dates */
+  const gridFirst = isoFromDay(dayNum(iso(y,m,1)) - lead);
   const weeks = [];
   for(let r=0;r<rows;r++){
-    const inner = cells.slice(r*7,r*7+7).join('');
-    weeks.push(`<div class="week">${inner}</div>`);
+    const dates = [];
+    for(let c=0;c<7;c++) dates.push(isoFromDay(dayNum(gridFirst) + r*7 + c));
+    const {segs, lanes} = spanSegmentsForWeek(dates);
+    let inner = '';
+    for(let c=0;c<7;c++){
+      const ds = dates[c];
+      const day = +ds.slice(8,10);
+      if(+ds.slice(0,4) !== y || +ds.slice(5,7) !== m){ inner += '<div class="cell pad"></div>'; continue; }
+      const wd = ws==='m' ? (c+1) % 7 : c%7;            // 0 = Sunday … 6 = Saturday
+      const hol = holidayOn(ds);
+      const tag = dayTag(ds, hol);
+      const cls = ['cell', wd===6?'sat':'', wd===0?'sun':'', hol?'hol':'', ds===todayISO()?'today':''].filter(Boolean).join(' ');
+      /* a long event is not a line here: it is a bar in the lane above */
+      const evs = eventsOn(ds).filter(e=>!isSpan(e));
+      const spanHit = segs.some(s=>s.sIdx <= c && s.eIdx >= c);
+      /* the days that come back every year come first: a 기일 or a 생신 is what the
+         page is for, and a pencil circle marks it like any other written day */
+      const rms = remembersOn(ds);
+      const dds = ddaysOn(ds);
+      const rmLines = rms.slice(0,3).map(r=>
+        `<div class="evt rm"><span class="bul"></span><span class="t">${esc(r.title)}</span></div>`).join('');
+      /* a d-day sits right under the remember days and ahead of the appointments */
+      const ddLines = dds.slice(0, Math.max(0, 3 - Math.min(3, rms.length))).map(dd=>
+        `<div class="evt dd"><span class="bul"></span><span class="t">${esc(dd.title)}</span><span class="ddc">${ddayLabel(dd)}</span></div>`).join('');
+      const lines = rmLines + ddLines + evs.slice(0, Math.max(0, 3 - Math.min(3, rms.length + dds.length))).map(e=>{
+        const ink = calColorOf(calById(e.calendarId));
+        const cls = ['evt', e.source==='google'?'g':'', e.done?'done':'', ink?'csec':''].filter(Boolean).join(' ');
+        return `<div class="${cls}"${calInk(e.calendarId)}>
+          <span class="bul"></span>${e.time?`<span class="tm">${e.time}</span>`:''}<span class="t">${esc(e.title)}</span></div>`;
+      }).join('');
+      const marked = rms.length + dds.length + evs.length + (spanHit ? 1 : 0);
+      const circle = prefOn('pencilCircle') && marked;
+      /* a secondary/shared calendar's event colours the loop, so a shared day stands
+         out at a glance; primary and local days keep the theme's own pencil */
+      const penInk = evs.reduce((hit,e)=> hit || calColorOf(calById(e.calendarId)), null);
+      const pen = circle ? `<svg class="pen${day>9?' d2':''}${penInk?' sec':''}" viewBox="0 0 30 24" aria-hidden="true"${penInk?` style="color:${penInk}"`:''}><path d="${PEN_PATHS[penPick(ds)]}"/></svg>` : '';
+      /* the grid keeps three lines; a fourth event is counted in the corner */
+      const more = marked > 3 ? `<div class="more">+${marked-3}</div>` : '';
+      const dcls = circle ? (' circled' + (day>9 ? ' d2' : '')) : '';
+      const ccls = cls + (marked > 3 ? ' more4' : '');
+      const l = (prefOn('lunar') && usesLunar()) ? lunarDate(ds) : null;
+      const obs = observanceOn(ds);
+      const title = [hol ? trName(hol) : null, (obs && !hol) ? trName(obs[0]) : null,
+                     l ? T('음력 {m}.{d}',{m:l.m,d:l.d}) : null,
+                     rms.length ? rms.map(r=>r.title).join(' · ') : null,
+                     dds.length ? dds.map(d=>`${d.title} ${ddayLabel(d)}`).join(' · ') : null].filter(Boolean).join(' · ');
+      const tagHTML = tag ? `<span class="ltag ${tag.cls}"><span class="f">${esc(trName(tag.full))}</span><span class="s">${esc(trName(tag.short,true))}</span></span>` : '';
+      inner += `<div class="${ccls}" data-act="open-day" data-val="${ds}"${title?` title="${esc(title)}"`:''}><div class="dnum${dcls}"><span class="dnum-n">${day}${pen}</span>${tagHTML}</div><div class="spanpad"></div><div class="evts">${lines}</div>${more}</div>`;
+    }
+    /* the bars lie over the week, in the space their lanes kept above the events;
+       a bar starts at its first day in this week and runs to its last */
+    const bars = segs.map(s=>{
+      const paint = hilitePaint(s.ev);
+      const left = (s.sIdx/7*100).toFixed(3), wid = ((s.eIdx - s.sIdx + 1)/7*100).toFixed(3);
+      const bc = 'spanbar' + (s.starts ? ' st' : '') + (s.ends ? ' en' : '');
+      const range = `${spanRangeLabel({date:s.start, endDate:s.end})}`;
+      return `<button type="button" class="${bc}" data-act="open-day" data-val="${s.ev.date}"`+
+        ` title="${esc(`${s.ev.title} · ${range}`)}"`+
+        ` style="--cb:${paint.bg};--ct:${paint.ink};left:calc(${left}% + 1px);width:calc(${wid}% - 2px);top:calc(6px + var(--numh) + ${s.lane} * var(--spanh))">`+
+        `<span class="t">${esc(s.ev.title)}</span></button>`;
+    }).join('');
+    weeks.push(`<div class="week" style="--lanes:${lanes}">${inner}${bars}</div>`);
   }
   const dowCols = ws==='m' ? [1,2,3,4,5,6,0] : [0,1,2,3,4,5,6];
   const head = dowCols.map(w=>`<span class="${w===0?'sun':w===6?'sat':''}">${DOW_FULL[w]}</span>`).join('');
@@ -4929,10 +5265,14 @@ function dayRowHTML(e){
   const rep = repeatLabel(e);
   const occ = e.occDate || e.date;
   const rc = (recurChoice && recurChoice.id===e.id && recurChoice.date===occ) ? recurChoice.mode : null;
+  /* a long event reads as its span on every day it covers, and carries its colour */
+  const span = isSpan(e);
+  const dot = span ? `<span class="hldot hld" style="--c:${hiliteHex(e)}" aria-hidden="true"></span>` : '';
+  const range = span ? `<span class="dspan">${esc(spanRangeLabel(e))}</span>` : '';
   return `<div class="ditem ${e.done?'done':''}${ro?' ro':''}" data-row="${e.id}|${occ}">
             <div class="cb ${e.done?'on':''}" data-act="day-toggle" data-val="${e.id}" data-date="${occ}" style="margin-top:2px"><i></i></div>
             <div class="time">${e.time? fmtTime(e.time):T('종일')}</div>
-            <div class="body"${calInk(e.calendarId)} data-act="day-edit" data-val="${e.id}" data-date="${occ}" title="${T('눌러서 수정')}">${linkify(e.title)}${src}${nm}${rep?`<span class="drep">${rep}</span>`:''}</div>
+            <div class="body"${calInk(e.calendarId)} data-act="day-edit" data-val="${e.id}" data-date="${occ}" title="${T('눌러서 수정')}">${dot}${linkify(e.title)}${range}${src}${nm}${rep?`<span class="drep">${rep}</span>`:''}</div>
             <button class="del" data-act="day-del" data-val="${e.id}" data-date="${occ}" aria-label="${T('삭제')}">×</button>
           </div>${rc ? `<div class="rchoice" data-stop="1">
             <span class="rcl">${T(rc==='del'?'{rep} 일정 · 이 회차만 지울까요, 반복 전체를 지울까요?':'{rep} 일정 · 이 회차만 고칠까요, 반복 전체를 고칠까요?',{rep:esc(rep||T('반복'))})}</span>
@@ -4954,6 +5294,13 @@ function dayRowHTML(e){
                 <span>${T('일마다')}</span>
               </div>
             </div>`}
+            <div class="efield">
+              <span class="et" aria-hidden="true">~</span>
+              <input id="editend" data-act="edit-end" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"
+                value="${esc(editEnd || '')}" placeholder="${T('종료일')}" aria-label="${T('종료일')}">
+              <button type="button" class="hldot${span?'':' hollow'}" data-act="ev-color-open" data-val="${e.id}"
+                style="--c:${hiliteHex(e)}" aria-label="${T('하이라이트 색')}" title="${T('하이라이트 색')}" aria-haspopup="dialog"></button>
+            </div>
           </div>` : ''}`;
 }
 let dayHintTimer = null;
@@ -5012,6 +5359,13 @@ function renderModal(){
           </div>
           <input type="text" id="newtitle" placeholder="${T('일정 입력')}" aria-label="${T('일정')}">
           <button data-act="day-add">${T('추가')}</button>
+        </div>
+        <div class="efield">
+          <span class="et" aria-hidden="true">~</span>
+          <input id="newend" data-act="new-end" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"
+            value="${esc(newEnd || '')}" placeholder="${T('종료일')}" aria-label="${T('종료일')}">
+          <button type="button" class="hldot${newColorIdx==null?' hollow':''}" data-act="ev-color-open" data-val="new"
+            style="--c:${hiliteHex({colorIdx:newColorIdx==null?0:newColorIdx})}" aria-label="${T('하이라이트 색')}" title="${T('하이라이트 색')}" aria-haspopup="dialog"></button>
         </div>
         <div class="reprow" id="newrep" role="radiogroup" aria-label="${T('반복')}">
           ${REPEATS.map(([v,l])=>`<button class="rp" role="radio" aria-checked="${newRepeat===v}" data-act="new-repeat" data-val="${v}">${T(l)}</button>`).join('')}
@@ -5214,7 +5568,7 @@ document.addEventListener('click', e=>{
       if(opening) uiClick();
       break;
     }
-    case 'open-day': openDay = val; editEvent = null; editRepeat = null; newRepeat = 'none'; newRepeatDays = DAYS_REPEAT_DEFAULT; newTime = ''; recurChoice = null; editSplit = null; actionPop = null; ddModal = null; closeTimePop(); renderModal(); break;
+    case 'open-day': openDay = val; editEvent = null; editRepeat = null; newRepeat = 'none'; newRepeatDays = DAYS_REPEAT_DEFAULT; newTime = ''; newEnd = ''; newColorIdx = null; editEnd = ''; recurChoice = null; editSplit = null; actionPop = null; ddModal = null; closeTimePop(); renderModal(); break;
     case 'close-modal': openDay = null; editEvent = null; recurChoice = null; editSplit = null; actionPop = null; ddModal = null; closeTimePop(); renderModal(); break;
     /* ---------- 전화 · 메일 · 주소 → 종이 액션 시트 ---------- */
     case 'act-open': openActionPop(el.dataset.kind, val, el.dataset.email || ''); break;
@@ -5255,6 +5609,7 @@ document.addEventListener('click', e=>{
         toast(T('이 날만 지웠습니다'));
       }else{
         editSplit = date; editEvent = val; editRepeat = 'none'; editRepeatDays = repeatDaysOf(ev); editTime = ev.time || '';
+        editEnd = spanLenOf(ev) ? spanEndOf(ev, date) : '';
         renderModal();
         const ti = document.getElementById('edittitle');
         if(ti){ ti.focus(); try{ ti.setSelectionRange(ti.value.length, ti.value.length); }catch(err){} }
@@ -5273,6 +5628,7 @@ document.addEventListener('click', e=>{
         deleteEventEverywhere(ev);
       }else{
         editSplit = null; editEvent = val; editRepeat = repeatOf(ev); editRepeatDays = repeatDaysOf(ev); editTime = ev.time || '';
+        editEnd = ev.endDate || '';
         renderModal();
         const ti = document.getElementById('edittitle');
         if(ti){ ti.focus(); try{ ti.setSelectionRange(ti.value.length, ti.value.length); }catch(err){} }
@@ -5332,7 +5688,9 @@ document.addEventListener('click', e=>{
         recurChoice = {id:val, date: el.dataset.date || openDay, mode:'edit'};
         editEvent = null; renderModal(); break;
       }
-      editEvent = val; editRepeat = ev ? repeatOf(ev) : 'none'; editRepeatDays = ev ? repeatDaysOf(ev) : DAYS_REPEAT_DEFAULT; editTime = ev ? (ev.time||'') : ''; renderModal();
+      editEvent = val; editRepeat = ev ? repeatOf(ev) : 'none'; editRepeatDays = ev ? repeatDaysOf(ev) : DAYS_REPEAT_DEFAULT; editTime = ev ? (ev.time||'') : '';
+      editEnd = ev ? (ev.endDate || '') : '';
+      renderModal();
       const ti = document.getElementById('edittitle');
       if(ti){ ti.focus(); try{ ti.setSelectionRange(ti.value.length, ti.value.length); }catch(err){} }
       break;
@@ -5343,12 +5701,21 @@ document.addEventListener('click', e=>{
       const title = ((tt && tt.value) || '').trim();
       if(!title){ if(tt) tt.focus(); return; }
       const time = editTime;
+      /* the last day typed in the edit form, read against the day it starts */
+      const endField = document.getElementById('editend');
+      const endGot = endFromField(endField ? endField.value : editEnd, editSplit || ev.date);
+      if(!endGot.ok){
+        dayHint(T(endGot.why === 'before' ? '종료일이 시작일보다 앞서요' : '종료일을 확인해 주세요'));
+        if(endField) endField.focus();
+        return;
+      }
       /* 이 날만: the series lets this date go, and a plain one-off event takes
          its place — so the other 회차 never move */
       if(editSplit){
         const ds = editSplit;
         addSkipDate(ev, ds);
         const one = {id:uid(), date:ds, time, title, done:false, source:'local', googleId:null, calendarId:'primary', repeat:'none', doneDates:{}, skipDates:[]};
+        if(endGot.end) one.endDate = endGot.end;
         S.events.push(one);
         editSplit = null; editEvent = null; editRepeat = null;
         persist(true); renderModal(); render();
@@ -5360,18 +5727,20 @@ document.addEventListener('click', e=>{
       }
       const rep = editRepeat || repeatOf(ev);
       const repDays = rep === 'days' ? daysFieldValue('editdays', editRepeatDays) : 0;
-      if(ev.title === title && ev.time === time && repeatOf(ev) === rep &&
-         (rep !== 'days' || repeatDaysOf(ev) === repDays)){ editEvent = null; editRepeat = null; renderModal(); return; }
+      const endNow = ev.endDate || '';
+      if(ev.title === title && ev.time === time && repeatOf(ev) === rep && endNow === endGot.end &&
+         (rep !== 'days' || repeatDaysOf(ev) === repDays)){ editEvent = null; editRepeat = null; editEnd = ''; renderModal(); return; }
       ev.title = title; ev.time = time; ev.repeat = rep; ev.repeatDays = repDays;
+      if(endGot.end) ev.endDate = endGot.end; else delete ev.endDate;
       if(rep === 'none') ev.doneDates = {};
-      persist(true); editEvent = null; editRepeat = null; renderModal(); render();
+      persist(true); editEvent = null; editRepeat = null; editEnd = ''; renderModal(); render();
       toast(T('일정을 수정했습니다'));
       if(S.google.connected && ev.googleId){
         patchEventOnGoogle(ev).catch(err=>{ if(err.status === 401) clearToken(); });
       }
       break;
     }
-    case 'day-cancel': editEvent = null; editRepeat = null; editSplit = null; recurChoice = null; closeTimePop(); renderModal(); break;
+    case 'day-cancel': editEvent = null; editRepeat = null; editSplit = null; recurChoice = null; editEnd = ''; closeTimePop(); renderModal(); break;
     /* one tick per occurrence: a weekly series marks only the date it is on */
     case 'day-toggle': {
       const ev = S.events.find(x=>x.id===val);
@@ -5394,11 +5763,21 @@ document.addEventListener('click', e=>{
       const tt = document.getElementById('newtitle');
       const title = (tt.value||'').trim();
       if(!title){ tt.focus(); return; }
+      /* the end date, read against the day this modal was opened on */
+      const endField = document.getElementById('newend');
+      const endGot = endFromField(endField ? endField.value : newEnd, openDay);
+      if(!endGot.ok){
+        dayHint(T(endGot.why === 'before' ? '종료일이 시작일보다 앞서요' : '종료일을 확인해 주세요'));
+        if(endField) endField.focus();
+        return;
+      }
       const repDays = newRepeat === 'days' ? daysFieldValue('newdays', newRepeatDays) : 0;
       const ev = {id:uid(), date:openDay, time:newTime, title, done:false, source:'local', googleId:null, calendarId:'primary',
         repeat:newRepeat, repeatDays:repDays, doneDates:{}, skipDates:[]};
+      if(endGot.end) ev.endDate = endGot.end;
+      if(newColorIdx != null) ev.colorIdx = newColorIdx;
       S.events.push(ev);
-      newRepeat = 'none'; newRepeatDays = DAYS_REPEAT_DEFAULT; newTime = '';
+      newRepeat = 'none'; newRepeatDays = DAYS_REPEAT_DEFAULT; newTime = ''; newEnd = ''; newColorIdx = null;
       persist(true); tt.value=''; renderModal(); render();
       if(S.google.connected && silentToken()){
         pushEventToGoogle(ev)
@@ -5615,6 +5994,39 @@ document.addEventListener('click', e=>{
       }
       break;
     }
+    /* the highlight colour of a long event: this paper's set, remembered by
+       index so it follows the paper. No full repaint — the title half typed in
+       the add row must stay where it is; only the dot and the state move. */
+    case 'ev-color-open': {
+      const pop = document.getElementById('calpop');
+      if(calPopAnchor === el && pop && pop.classList.contains('on')) closeCalPop();
+      else openEvColorPop(val, el);
+      break;
+    }
+    case 'ev-color': {
+      const idx = Number(el.dataset.idx);
+      const pick = (idx >= 0 && idx < hiliteSet().length) ? idx : null;
+      closeCalPop();
+      /* no full repaint here: renderModal would rebuild the form and eat the
+         title already typed. The dot moves now; the paper repaints on 저장 · 추가. */
+      if(val === 'new'){
+        newColorIdx = pick;
+      }else{
+        const ev = (S.events||[]).find(x=>x.id === val);
+        if(!ev) break;
+        if(pick == null){ delete ev.colorIdx; delete ev.color; }
+        else { ev.colorIdx = pick; delete ev.color; }
+        persist(true);
+      }
+      const dot = document.querySelector(`[data-act="ev-color-open"][data-val="${val}"]`);
+      if(dot){
+        const hex = val === 'new' ? hiliteSet()[newColorIdx == null ? 0 : newColorIdx]
+                                  : hiliteHex((S.events||[]).find(x=>x.id===val));
+        dot.style.setProperty('--c', hex);
+        dot.classList.toggle('hollow', pick == null);
+      }
+      break;
+    }
     /* the repeat pills of the add row and the edit form repaint in place, so the
        title already typed stays where it is */
     case 'new-repeat': {
@@ -5744,6 +6156,9 @@ document.addEventListener('input', e=>{
       if(act==='new-days') newRepeatDays = n; else editRepeatDays = n;
     }
   }
+  /* the end date keeps what is typed, so a repaint never eats it */
+  else if(act==='new-end'){ newEnd = el.value; }
+  else if(act==='edit-end'){ editEnd = el.value; }
   else if(act==='act-name'){
     if(actionPop) actionPop.name = el.value;
   }
@@ -6154,7 +6569,7 @@ window.addEventListener('resize', closeTimePop);
 document.addEventListener('click', e=>{
   if(!e.target.closest('#fab') && !e.target.closest('#palette-pop')) document.getElementById('palette-pop').classList.remove('on');
   const calpop = document.getElementById('calpop');
-  if(calpop.classList.contains('on') && !e.target.closest('#calpop') && !e.target.closest('[data-act="cal-color-open"]')) closeCalPop();
+  if(calpop.classList.contains('on') && !e.target.closest('#calpop') && !e.target.closest('[data-act="cal-color-open"]') && !e.target.closest('[data-act="ev-color-open"]')) closeCalPop();
   if(ywheelOpen && !e.target.closest('#ypop') && !e.target.closest('[data-act="year-pick"]')) closeYearWheel();
 });
 
