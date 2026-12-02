@@ -1275,7 +1275,8 @@ function jpHolidayMap(y){
   put(iso(y,1,1), '신정');
   put(nthDowISO(y,1,2,2), '성인의 날');
   put(iso(y,2,11), '건국기념일');
-  put(iso(y, 2, 23), '천황탄생일');           /* 2020년부터 2월 23일 */
+  if(y >= 2020) put(iso(y, 2, 23), '천황탄생일');      /* 2020년부터 2월 23일 */
+  else if(y <= 2018) put(iso(y,12,23), '천황탄생일'); /* 그 전에는 12월 23일 */
   put(iso(y,3,springEqDay(y)), '춘분의 날');
   put(iso(y,4,29), '쇼와의 날');
   put(iso(y,5,3), '헌법기념일');
