@@ -872,6 +872,14 @@ html[lang="en"] .dnum .ltag{margin-left:3px;font-size:calc(var(--tag-size)*.86*v
 .seg .sg + .sg{border-left:1.3px solid rgba(var(--ink-rgb),.26)}
 .seg .sg[aria-checked="true"]{opacity:1;background:rgba(var(--ink-rgb),.14)}
 .seg .sg:hover{opacity:.92}
+/* 국가 (- v36): the one row that opens a list — a paper-toned <select> with a
+   small drawn tick, so it sits with the other rows instead of the phone's chrome */
+.selrow{cursor:default}
+.selrow:hover{opacity:1}
+.selwrap{position:relative;display:inline-flex;align-items:center;flex:0 0 auto}
+.selwrap::after{content:'';position:absolute;right:10px;top:50%;width:5px;height:5px;border-right:1.3px solid var(--ink);border-bottom:1.3px solid var(--ink);transform:translateY(-70%) rotate(45deg);opacity:.55;pointer-events:none}
+.csel{appearance:none;-webkit-appearance:none;font-family:var(--ui);font-size:calc(12px*var(--fs-k));line-height:1;letter-spacing:.01em;color:var(--ink);background:transparent;border:1.3px solid var(--hair);border-radius:0;padding:7px 27px 7px 10px;margin:0;max-width:180px;cursor:pointer}
+.csel:focus-visible{outline:1.3px solid var(--ink);outline-offset:2px}
 @media (max-width:760px){.opts{margin-top:20px}.orow{padding:15px 0;font-size:calc(12.5px*var(--fs-k))}}
 /* the Google backup · account · calendar block lives under the six switches,
    opened by one clean rule (the last switch drops its own dashed border) */
@@ -1099,6 +1107,219 @@ const HOLIDAYS = {
   "2030-10-09":"한글날",
   "2030-12-25":"성탄절"
 };
+
+/* ---------- 국가: 여섯 권의 종이 (- mp27-v36) ----------
+   S.prefs.country 하나가 세 가지를 함께 고릅니다 — 달력이 붉게 칠하는 공휴일 표,
+   option 탭의 `기념일 · 데이` 목록, 그리고 구글 캘린더를 연결했을 때 읽을 공휴일
+   달력입니다. 한국어는 kr, English는 us에서 시작하고 드롭다운으로 따로 옮길 수 있습니다.
+   이름은 모두 한국어를 열쇠로 두고 EN_NAME · EN_SHORT가 영어로 옮깁니다. */
+const COUNTRIES = [
+  {id:'kr', ko:'대한민국', en:'South Korea',    cal:'ko.south_korea#holiday@group.v.calendar.google.com'},
+  {id:'us', ko:'미국',     en:'United States',  cal:'en.usa#holiday@group.v.calendar.google.com'},
+  {id:'uk', ko:'영국',     en:'United Kingdom', cal:'en.uk#holiday@group.v.calendar.google.com'},
+  {id:'ca', ko:'캐나다',   en:'Canada',         cal:'en.canadian#holiday@group.v.calendar.google.com'},
+  {id:'au', ko:'호주',     en:'Australia',      cal:'en.australian#holiday@group.v.calendar.google.com'},
+  {id:'jp', ko:'일본',     en:'Japan',          cal:'ja.japanese#holiday@group.v.calendar.google.com'}
+];
+const COUNTRY_IDS = COUNTRIES.map(c=>c.id);
+const HOL_CAL_IDS = COUNTRIES.map(c=>c.cal);
+function countryId(){
+  const c = (S && S.prefs && S.prefs.country) || '';
+  if(COUNTRY_IDS.includes(c)) return c;
+  return (S && S.prefs && S.prefs.lang === 'en') ? 'us' : 'kr';
+}
+const countryDef = () => COUNTRIES.find(c=>c.id === countryId()) || COUNTRIES[0];
+const countryLabel = c => isEN() ? c.en : c.ko;
+/* 음력·24절기를 쓰는 종이: 한국과 일본만 option의 `음력 · 절기` 줄을 남깁니다 */
+const usesLunar = () => countryId() === 'kr' || countryId() === 'jp';
+
+/* ---------- 나라별 공휴일표 ----------
+   한국은 위의 손으로 맞춘 표를 그대로 쓰고, 나머지 다섯 나라는 규칙에서 그 자리에서
+   계산합니다 — 몇째 월요일, 부활절, 일본의 춘분·추분. 구글 캘린더를 연결하면 그 나라의
+   공휴일 달력이 표에 없는 날을 채웁니다(표가 먼저). */
+const NAT_CACHE = {};
+const dowNum = ds => { const q = ds.split('-'); return new Date(Date.UTC(+q[0], +q[1]-1, +q[2])).getUTCDay(); };
+/* n번째 dow(0=일요일)의 그 달 날짜 숫자 */
+const nthDowDay = (y, m, dow, n) => {
+  const first = new Date(Date.UTC(y, m-1, 1)).getUTCDay();
+  return 1 + ((dow - first + 7) % 7) + (n-1)*7;
+};
+const lastDowDay = (y, m, dow) => {
+  const total = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const last = new Date(Date.UTC(y, m-1, total)).getUTCDay();
+  return total - ((last - dow + 7) % 7);
+};
+const nthDowISO = (y, m, dow, n) => iso(y, m, nthDowDay(y, m, dow, n));
+const lastDowISO = (y, m, dow) => iso(y, m, lastDowDay(y, m, dow));
+const addD = (ds, n) => isoFromDay(dayNum(ds) + n);
+/* 부활절 (그레고리력) — 익명 그레고리 알고리즘, 그날의 dayNum */
+function easterDay(y){
+  const a = y % 19, b = Math.floor(y/100), c = y % 100, d = Math.floor(b/4), e = b % 4;
+  const f = Math.floor((b+8)/25), g = Math.floor((b-f+1)/3), h = (19*a + b - d - g + 15) % 30;
+  const i = Math.floor(c/4), k = c % 4, l = (32 + 2*e + 2*i - h - k) % 7;
+  const mm = Math.floor((a + 11*h + 22*l)/451);
+  const mo = Math.floor((h + l - 7*mm + 114)/31), da = ((h + l - 7*mm + 114) % 31) + 1;
+  return dayNum(iso(y, mo, da));
+}
+/* 한 날에 두 공휴일이 겹치면 `·`로 잇습니다 (한국 표와 같은 방식) */
+function holPut(map, ds, name, year){
+  if(!ds || String(ds).slice(0,4) !== String(year)) return;
+  map[ds] = map[ds] ? (map[ds].split('·').includes(name) ? map[ds] : map[ds] + '·' + name) : name;
+}
+/* 미국 연방: 토요일이면 금요일로, 일요일이면 월요일로 */
+const usObserved = ds => dowNum(ds) === 6 ? addD(ds,-1) : dowNum(ds) === 0 ? addD(ds,1) : ds;
+/* 미국 고정일: 실제 날짜에 이름을, 주말이면 대체일에도 ` 대체`를 붙입니다 */
+function usPutFixed(m, ds, name, y){
+  holPut(m, ds, name, y);
+  const o = usObserved(ds);
+  if(o !== ds) holPut(m, o, name + ' 대체', y);
+  return o;
+}
+/* 영국·캐나다·호주: 주말이면 다음 빈 평일로 (이미 쓰인 날은 건너뜀) */
+function nextFreeWeekday(ds, used){
+  let d = ds;
+  for(let i=0;i<10;i++){
+    const w = dowNum(d);
+    if(w !== 0 && w !== 6 && !used[d]) return d;
+    d = addD(d, 1);
+  }
+  return ds;
+}
+/* 실제 날짜 + 주말이면 대체일 (영국·캐나다·호주) */
+function putFixedObs(m, ds, name, y, used){
+  holPut(m, ds, name, y);
+  used[ds] = 1;
+  if(dowNum(ds) === 0 || dowNum(ds) === 6){
+    const sub = nextFreeWeekday(ds, used);
+    holPut(m, sub, name + ' 대체', y);
+    used[sub] = 1;
+  }
+}
+/* 연말의 성탄절·박싱 데이: 두 날이 붙어 있을 때도 크리스마스가 앞 대체일을 가져갑니다 */
+function putYearEnd(m, y, boxName, used){
+  const xmas = iso(y,12,25), box = iso(y,12,26);
+  holPut(m, xmas, '성탄절', y);
+  if(boxName) holPut(m, box, boxName, y);
+  /* 박싱 데이가 평일이면 그날은 박싱 데이 몫으로 미리 잡아 둡니다 */
+  if(boxName && dowNum(box) !== 0 && dowNum(box) !== 6) used[box] = 1;
+  const xs = nextFreeWeekday(xmas, used);
+  if(xs !== xmas){ holPut(m, xs, '성탄절 대체', y); used[xs] = 1; }
+  if(boxName && (dowNum(box) === 0 || dowNum(box) === 6)){
+    const bs = nextFreeWeekday(box, used);
+    holPut(m, bs, boxName + ' 대체', y);
+    used[bs] = 1;
+  }
+}
+function usHolidayMap(y){
+  const m = {};
+  usPutFixed(m, iso(y,1,1), '신정', y);
+  holPut(m, nthDowISO(y,1,1,3), '마틴 루터 킹 데이', y);
+  holPut(m, nthDowISO(y,2,1,3), '대통령의 날', y);
+  holPut(m, lastDowISO(y,5,1), '메모리얼 데이', y);
+  if(y >= 2021) usPutFixed(m, iso(y,6,19), '준틴스', y);
+  usPutFixed(m, iso(y,7,4), '독립기념일', y);
+  holPut(m, nthDowISO(y,9,1,1), '레이버 데이', y);
+  holPut(m, nthDowISO(y,10,1,2), '콜럼버스 데이', y);
+  usPutFixed(m, iso(y,11,11), '재향군인의 날', y);
+  holPut(m, nthDowISO(y,11,4,4), '추수감사절', y);
+  usPutFixed(m, iso(y,12,25), '성탄절', y);
+  /* 1월 1일이 토요일이면 그 전해 12월 31일이 대체휴일 */
+  if(dowNum(iso(y+1,1,1)) === 6) holPut(m, iso(y,12,31), '신정 대체', y);
+  return m;
+}
+function ukHolidayMap(y){
+  const m = {}, used = {};
+  const e = easterDay(y);
+  putFixedObs(m, iso(y,1,1), '신정', y, used);
+  holPut(m, isoFromDay(e-2), '성금요일', y);
+  holPut(m, isoFromDay(e+1), '부활절 월요일', y);
+  putFixedObs(m, nthDowISO(y,5,1,1), '5월 은행 휴일', y, used);
+  holPut(m, lastDowISO(y,5,1), '봄 은행 휴일', y);
+  holPut(m, lastDowISO(y,8,1), '여름 은행 휴일', y);
+  putYearEnd(m, y, '박싱 데이', used);
+  return m;
+}
+function caHolidayMap(y){
+  const m = {}, used = {};
+  const e = easterDay(y);
+  putFixedObs(m, iso(y,1,1), '신정', y, used);
+  holPut(m, isoFromDay(e-2), '성금요일', y);
+  /* 빅토리아 데이: 5월 25일 바로 앞 월요일 (25일이 월요일이면 18일) */
+  holPut(m, addD(iso(y,5,25), -(((dowNum(iso(y,5,25)) + 6) % 7) || 7)), '빅토리아 데이', y);
+  putFixedObs(m, iso(y,7,1), '캐나다 데이', y, used);
+  holPut(m, nthDowISO(y,9,1,1), '노동절', y);
+  holPut(m, nthDowISO(y,10,1,2), '추수감사절', y);
+  putFixedObs(m, iso(y,11,11), '리멤브런스 데이', y, used);
+  putYearEnd(m, y, '박싱 데이', used);
+  return m;
+}
+function auHolidayMap(y){
+  const m = {}, used = {};
+  const e = easterDay(y);
+  putFixedObs(m, iso(y,1,1), '신정', y, used);
+  putFixedObs(m, iso(y,1,26), '호주 데이', y, used);
+  holPut(m, isoFromDay(e-2), '성금요일', y);
+  holPut(m, isoFromDay(e-1), '부활절 토요일', y);
+  holPut(m, isoFromDay(e+1), '부활절 월요일', y);
+  holPut(m, iso(y,4,25), '앤잭 데이', y);
+  holPut(m, nthDowISO(y,6,1,2), '킹스 버스데이', y);
+  putYearEnd(m, y, '박싱 데이', used);
+  return m;
+}
+/* 일본의 춘분·추분 (1980–2099 근사식, KST 날짜) */
+const springEqDay = y => Math.floor(20.8431 + 0.242194*(y-1980) - Math.floor((y-1980)/4));
+const autumnEqDay = y => Math.floor(23.2488 + 0.242194*(y-1980) - Math.floor((y-1980)/4));
+function jpHolidayMap(y){
+  const m = {};
+  const put = (ds, name) => holPut(m, ds, name, y);
+  put(iso(y,1,1), '신정');
+  put(nthDowISO(y,1,2,2), '성인의 날');
+  put(iso(y,2,11), '건국기념일');
+  put(iso(y, 2, 23), '천황탄생일');           /* 2020년부터 2월 23일 */
+  put(iso(y,3,springEqDay(y)), '춘분의 날');
+  put(iso(y,4,29), '쇼와의 날');
+  put(iso(y,5,3), '헌법기념일');
+  put(iso(y,5,4), '녹색의 날');
+  put(iso(y,5,5), '어린이날');
+  put(nthDowISO(y,7,1,3), '바다의 날');
+  put(iso(y,8,11), '산의 날');
+  put(nthDowISO(y,9,1,3), '경로의 날');
+  put(iso(y,9,autumnEqDay(y)), '추분의 날');
+  put(nthDowISO(y,10,1,2), '스포츠의 날');
+  put(iso(y,11,3), '문화의 날');
+  put(iso(y,11,23), '근로감사의 날');
+  /* 국민의 휴일 — 공휴일 두 개 사이에 낀 평일 */
+  Object.keys(m).forEach(ds=>{
+    const c = addD(ds,1);
+    if(!m[c] && m[addD(c,1)] && dowNum(c) !== 0) put(c, '국민의 휴일');
+  });
+  /* 대체 휴일 — 일요일과 겹친 공휴일은 다음 비공휴일로 */
+  Object.keys(m).filter(ds=>dowNum(ds) === 0).forEach(ds=>{
+    let d = addD(ds,1);
+    while(m[d]) d = addD(d,1);
+    put(d, '대체 휴일');
+  });
+  return m;
+}
+function natHolidayMap(cid, y){
+  const key = cid + ':' + y;
+  if(NAT_CACHE[key]) return NAT_CACHE[key];
+  let m = {};
+  if(cid === 'us') m = usHolidayMap(y);
+  else if(cid === 'uk') m = ukHolidayMap(y);
+  else if(cid === 'ca') m = caHolidayMap(y);
+  else if(cid === 'au') m = auHolidayMap(y);
+  else if(cid === 'jp') m = jpHolidayMap(y);
+  NAT_CACHE[key] = m;
+  return m;
+}
+/* the country's own table for this date: 한국은 손으로 맞춘 표, 나머지는 규칙 계산 */
+function countryHolidayOn(ds){
+  const cid = countryId();
+  if(cid === 'kr') return HOLIDAYS[ds] || null;
+  return natHolidayMap(cid, +ds.slice(0,4))[ds] || null;
+}
+
 const THEMES = [
   {id:'white', name:'Pure White',   ko:'퓨어 화이트'},
   {id:'cream', name:'Warm Cream',   ko:'웜 크림'},
@@ -1145,9 +1366,13 @@ const EN = {
   '디데이 이름을 적어 주세요':'name this d-day',
   '이미 있는 디데이예요':'that d-day is already here',
   /* --- option tab --- */
-  '언어':'language', '연필 동그라미':'pencil circle', '오늘의 명언':'a motto a day',
+  '언어':'language', '국가':'country', '연필 동그라미':'pencil circle', '오늘의 명언':'a motto a day',
   '글씨 크기':'text size', '음력 · 절기':'lunar · seasonal', '기념일 · 데이':'days & occasions',
   '국군의 날 · 어버이날 · 고양이의 날 등':'Armed Forces Day, Parents\' Day, Cat Day and more',
+  '밸런타인데이 · 핼러윈 · 어머니날 등':'Valentine\'s Day · Halloween · Mother\'s Day and more',
+  '밸런타인데이 · 가이 포크스의 밤 · 어머니 주일 등':'Valentine\'s Day · Bonfire Night · Mothering Sunday and more',
+  '밸런타인데이 · 핼러윈 · 아버지날 등':'Valentine\'s Day · Halloween · Father\'s Day and more',
+  '다나바타 · 화이트데이 · 절분 등':'Tanabata · White Day · Setsubun and more',
   '사운드':'sound', '햅틱':'haptics', '작게':'Small', '보통':'Normal', '크게':'Large',
   /* --- the Google block --- */
   'Google Docs로 백업':'Back up to Google Docs',
@@ -1279,6 +1504,25 @@ const EN_NAME = {
   '동물':'Animal Day', '핼러윈':'Halloween', '빼빼로데이':'Pepero Day', '빼빼로':'Pepero Day',
   '크리스마스 이브':'Christmas Eve', '이브':'Christmas Eve', '성년의 날':'Coming of Age Day',
   '성년':'Coming of Age Day',
+  /* --- 다른 나라의 공휴일 (- v36), 한국어 이름을 열쇠로 --- */
+  '마틴 루터 킹 데이':'Martin Luther King Jr. Day', '대통령의 날':'Presidents\' Day',
+  '메모리얼 데이':'Memorial Day', '준틴스':'Juneteenth', '독립기념일':'Independence Day',
+  '레이버 데이':'Labor Day', '콜럼버스 데이':'Columbus Day', '재향군인의 날':'Veterans Day',
+  '추수감사절':'Thanksgiving Day', '성금요일':'Good Friday', '부활절 월요일':'Easter Monday',
+  '부활절 토요일':'Easter Saturday', '5월 은행 휴일':'Early May bank holiday',
+  '봄 은행 휴일':'Spring bank holiday', '여름 은행 휴일':'Summer bank holiday',
+  '박싱 데이':'Boxing Day', '빅토리아 데이':'Victoria Day', '캐나다 데이':'Canada Day',
+  '리멤브런스 데이':'Remembrance Day', '호주 데이':'Australia Day', '앤잭 데이':'Anzac Day',
+  '킹스 버스데이':'King\'s Birthday', '성인의 날':'Coming of Age Day', '건국기념일':'Foundation Day',
+  '천황탄생일':'Emperor\'s Birthday', '춘분의 날':'Vernal Equinox Day', '추분의 날':'Autumnal Equinox Day',
+  '쇼와의 날':'Showa Day', '헌법기념일':'Constitution Memorial Day', '녹색의 날':'Greenery Day',
+  '바다의 날':'Marine Day', '산의 날':'Mountain Day', '경로의 날':'Respect for the Aged Day',
+  '스포츠의 날':'Sports Day', '문화의 날':'Culture Day', '근로감사의 날':'Labor Thanksgiving Day',
+  '국민의 휴일':'Citizens\' Holiday', '대체 휴일':'Substitute Holiday',
+  '어머니날':'Mother\'s Day', '아버지날':'Father\'s Day', '어머니 주일':'Mothering Sunday',
+  '성 패트릭의 날':'St. Patrick\'s Day', '성 데이비드의 날':'St. David\'s Day',
+  '성 조지의 날':'St. George\'s Day', '가이 포크스의 밤':'Bonfire Night', '송년의 밤':'New Year\'s Eve',
+  '그라운드호그 데이':'Groundhog Day', '절분':'Setsubun', '히나마쓰리':'Hinamatsuri', '다나바타':'Tanabata',
 };
 const EN_SHORT = {
   '신정':'New Year', '설날 연휴':'Seollal', '설날':'Seollal', '삼일절':'Mar 1',
@@ -1308,6 +1552,20 @@ const EN_SHORT = {
   '노인':'Seniors', '동물의 날':'Animals', '동물':'Animals', '핼러윈':'Halloween',
   '빼빼로데이':'Pepero', '빼빼로':'Pepero', '크리스마스 이브':'Eve', '이브':'Eve',
   '성년의 날':'Coming of Age', '성년':'Coming of Age',
+  /* --- 다른 나라의 공휴일, 좁은 화면에서 쓰는 짧은 이름 (- v36) --- */
+  'MLK':'MLK Day', '대통령':'Pres.', '메모리얼':'Memorial', '독립':'Jul 4',
+  '레이버':'Labor', '콜럼버스':'Columbus', '재향군인':'Veterans', '추수감사':'Thanks',
+  '성금요일':'Good Fri', '부활절':'Easter', '5월 휴일':'May Day', '봄 휴일':'Spring',
+  '여름 휴일':'Summer', '박싱':'Boxing', '빅토리아':'Victoria', '캐나다':'Canada',
+  '리멤브런스':'Rememb.', '호주':'Australia', '앤잭':'Anzac', '킹스':'King\'s',
+  '국민휴일':'Citizens', '대체휴일':'Subst.', '어머니':'Mother\'s', '아버지':'Father\'s',
+  '어머니 주일':'Mothering', '성 패트릭':'St. Pat\'s', '성 데이비드':'St. David',
+  '성 조지':'St. George', '가이 포크스':'Bonfire', '송년':'NYE', '그라운드호그':'Groundhog',
+  '절분':'Setsubun', '히나마쓰리':'Hinamatsuri', '다나바타':'Tanabata',
+  '춘분날':'Vernal', '추분날':'Autumnal', '건국':'Found.', '천황':'Emperor', '쇼와':'Showa',
+  '헌법':'Constit.', '녹색':'Greenery', '바다':'Marine', '산':'Mountain', '경로':'Aged',
+  '스포츠':'Sports', '문화':'Culture', '근로감사':'Labour Thx', '성인의 날':'Age 20',
+  '준틴스':'June 19',
 };
 /* T('한국어', {vars}) — the Korean string is the key, so a missing translation
    falls back to the words the app already had */
@@ -1494,7 +1752,7 @@ function initialState(){
     backupScopes:{schedule:true, memo:true, check:true, remember:true, dday:true},  /* what a Docs backup carries */
     lastMonth:todayMonth(),
     events:[], goals:[], memos:[], remembers:[], ddays:[], clearedSeedEvents:false, clearedSeedMemos:false,
-    prefs:{pencilCircle:true, quotes:true, fontSize:'normal', lunar:true, sound:true, haptic:true, lang:'ko'},
+    prefs:{pencilCircle:true, quotes:true, fontSize:'normal', lunar:true, sound:true, haptic:true, lang:'ko', country:'kr'},
     google:{connected:false, lastSync:null, holidays:true, account:null, holCache:{}, calendars:[]},
     docId:null, lastBackup:null, autoBackupAt:null
   };
@@ -1573,6 +1831,11 @@ function load(){
     delete st.prefs.grain;   /* the paper-grain option is gone; drop its old key */
     if(!['small','normal','large'].includes(st.prefs.fontSize)) st.prefs.fontSize = 'normal';
     st.prefs.lang = st.prefs.lang === 'en' ? 'en' : 'ko';   /* 한/영, 기본은 한국어 */
+    /* v36 — 나라. 예전 저장값에는 없으므로 언어에 맞춰 정하고(kr/us), 나라가 새로
+       붙는 브라우저에 남아 있던 구글 공휴일 캐시(한국 달력)는 한 번 비웁니다 */
+    const hadCountry = !!(p.prefs && COUNTRY_IDS.includes(p.prefs.country));
+    st.prefs.country = hadCountry ? p.prefs.country : (st.prefs.lang === 'en' ? 'us' : 'kr');
+    if(!hadCountry) st.google.holCache = {};
     return st;
   }catch(e){ return initialState(); }
 }
@@ -2057,7 +2320,7 @@ function searchHits(raw){
 function builtinHolidayOn(ds){
   const live = (S.google && S.google.holCache && S.google.holCache[ds.slice(0,4)]) || null;
   /* the verified table wins: Google's secondary label never renames 설날 연휴 (#2736) */
-  return HOLIDAYS[ds] || (live && live[ds]) || null;
+  return countryHolidayOn(ds) || (live && live[ds]) || null;
 }
 function labelHits(raw){
   const needle = String(raw||'').trim().toLowerCase();
@@ -2078,10 +2341,10 @@ function labelHits(raw){
         if(hit(hol)) out.push({date:ds, kind:'hol', label:hol});
         const obs = observanceOn(ds);
         if(obs && hit(obs[0])) out.push({date:ds, kind:'ob', label:obs[0]});
-        const l = lunarDate(ds);
+        const l = usesLunar() ? lunarDate(ds) : null;
         const feast = lunarFeast(ds, l);
         if(feast && hit(feast[0])) out.push({date:ds, kind:'fest', label:feast[0]});
-        const term = solarTerm(ds);
+        const term = usesLunar() ? solarTerm(ds) : null;
         if(hit(term)) out.push({date:ds, kind:'term', label:term});
       }
     }
@@ -2104,9 +2367,9 @@ function dateLabelRows(dq){
     if(hol) rows.push({date:ds, kind:'hol', label:hol});
     const obs = observanceOn(ds);
     if(obs) rows.push({date:ds, kind:'ob', label:obs[0]});
-    const feast = lunarFeast(ds, lunarDate(ds));
+    const feast = usesLunar() ? lunarFeast(ds, lunarDate(ds)) : null;
     if(feast) rows.push({date:ds, kind:'fest', label:feast[0]});
-    const term = solarTerm(ds);
+    const term = usesLunar() ? solarTerm(ds) : null;
     if(term) rows.push({date:ds, kind:'term', label:term});
   };
   const y = dq.year == null ? S.year : dq.year;
@@ -2345,8 +2608,9 @@ const GOOGLE_SCOPES = [
 ].join(' ');
 const GOOGLE_TOKEN_KEY = 'mp27.google.token';            /* sessionStorage only */
 const GOOGLE_TZ = 'Asia/Seoul';
-const HOLIDAY_CAL = 'ko.south_korea%23holiday%40group.v.calendar.google.com';
-const HOLIDAY_CAL_ID = 'ko.south_korea#holiday@group.v.calendar.google.com';
+/* the public holiday calendar of the country she picked (- v36) */
+const holCalId = () => countryDef().cal;
+const holCalPath = () => encodeURIComponent(holCalId());
 const BACKUP_DOC_NAME = 'Monthly Planner 백업';
 const LEGACY_BACKUP_DOC_NAME = '27 Monthly Planner 백업';
 const DOC_MIME = 'application/vnd.google-apps.document';
@@ -2625,7 +2889,7 @@ async function loadCalendarList(token){
   const next = [];
   (j.items || []).forEach(it=>{
     if(!it || !it.id) return;
-    if(it.id === HOLIDAY_CAL_ID) return;     /* 공휴일 has its own tick */
+    if(HOL_CAL_IDS.includes(it.id)) return;     /* 공휴일 has its own tick */
     const prev = known.find(c=>c.id === it.id);
     const primary = !!it.primary;
     next.push({
@@ -2715,7 +2979,7 @@ async function deleteEventEverywhere(ev){
 }
 async function loadGoogleHolidays(token, year){
   const r = yearRange(year);
-  const url = `https://www.googleapis.com/calendar/v3/calendars/${HOLIDAY_CAL}/events?singleEvents=true&maxResults=250&timeMin=${r.min}&timeMax=${r.max}`;
+  const url = `https://www.googleapis.com/calendar/v3/calendars/${holCalPath()}/events?singleEvents=true&maxResults=250&timeMin=${r.min}&timeMax=${r.max}`;
   const res = await googleFetch(url, token);
   const j = await res.json();
   const map = {};
@@ -3403,10 +3667,19 @@ function holidayOn(ds){
   if(!S.google || S.google.holidays === false) return null;
   const live = (S.google.holCache || {})[ds.slice(0,4)];   /* from Google's 공휴일 calendar */
   /* the verified table wins: Google's secondary label never renames 설날 연휴 (#2736) */
-  return HOLIDAYS[ds] || (live && live[ds]) || null;
+  return countryHolidayOn(ds) || (live && live[ds]) || null;
 }
 /* narrow screens get a shorter holiday label */
-const HOL_SHORT = {'설날 연휴':'연휴','추석 연휴':'연휴','부처님오신날':'부처님','지방선거일':'선거일','기독탄신일':'성탄'};
+const HOL_SHORT = {'설날 연휴':'연휴','추석 연휴':'연휴','부처님오신날':'부처님','지방선거일':'선거일','기독탄신일':'성탄',
+  '마틴 루터 킹 데이':'MLK','대통령의 날':'대통령','메모리얼 데이':'메모리얼','독립기념일':'독립',
+  '레이버 데이':'레이버','콜럼버스 데이':'콜럼버스','재향군인의 날':'재향군인','추수감사절':'추수감사',
+  '성금요일':'성금요일','부활절 월요일':'부활절','부활절 토요일':'부활절','5월 은행 휴일':'5월 휴일',
+  '봄 은행 휴일':'봄 휴일','여름 은행 휴일':'여름 휴일','박싱 데이':'박싱','빅토리아 데이':'빅토리아',
+  '캐나다 데이':'캐나다','리멤브런스 데이':'리멤브런스','호주 데이':'호주','앤잭 데이':'앤잭',
+  '킹스 버스데이':'킹스','성인의 날':'성인의 날','건국기념일':'건국','천황탄생일':'천황',
+  '춘분의 날':'춘분날','추분의 날':'추분날','쇼와의 날':'쇼와','헌법기념일':'헌법','녹색의 날':'녹색',
+  '바다의 날':'바다','산의 날':'산','경로의 날':'경로','스포츠의 날':'스포츠','문화의 날':'문화',
+  '근로감사의 날':'근로감사','국민의 휴일':'국민휴일','대체 휴일':'대체휴일'};
 function holShort(hol){
   const out = [];
   hol.split('·').forEach(p=>{
@@ -3644,17 +3917,76 @@ const OBSERVANCES = {
   '11-11':['빼빼로데이','빼빼로'],
   '12-24':['크리스마스 이브','이브'],
 };
-/* the 기념일 · 데이 names of this date as [[long, short], …]; 성년의 날 walks
-   (5월 셋째 월요일) and can share a day with a fixed one (2026-05-18 = 5·18) */
+/* 나라별 기념일 · 데이 (율력 고정일). 겹치는 날은 위의 공휴일표가 먼저 붉게 칠하고,
+   여기는 그 표에 없는 날만 놓입니다. */
+const OBS_FIXED = {
+  kr: OBSERVANCES,
+  us: {
+    '02-02':['그라운드호그 데이','그라운드호그'],
+    '02-14':['밸런타인데이','밸런타인'],
+    '03-17':['성 패트릭의 날','성 패트릭'],
+    '04-01':['만우절','만우절'],
+    '04-22':['지구의 날','지구'],
+    '10-31':['핼러윈','핼러윈'],
+    '12-24':['크리스마스 이브','이브'],
+    '12-31':['송년의 밤','송년'],
+  },
+  uk: {
+    '02-14':['밸런타인데이','밸런타인'],
+    '03-01':['성 데이비드의 날','성 데이비드'],
+    '04-01':['만우절','만우절'],
+    '04-23':['성 조지의 날','성 조지'],
+    '10-31':['핼러윈','핼러윈'],
+    '11-05':['가이 포크스의 밤','가이 포크스'],
+    '11-11':['리멤브런스 데이','리멤브런스'],
+    '12-24':['크리스마스 이브','이브'],
+    '12-31':['송년의 밤','송년'],
+  },
+  ca: {
+    '02-14':['밸런타인데이','밸런타인'],
+    '03-17':['성 패트릭의 날','성 패트릭'],
+    '04-01':['만우절','만우절'],
+    '04-22':['지구의 날','지구'],
+    '10-31':['핼러윈','핼러윈'],
+    '12-24':['크리스마스 이브','이브'],
+    '12-31':['송년의 밤','송년'],
+  },
+  au: {
+    '02-14':['밸런타인데이','밸런타인'],
+    '03-17':['성 패트릭의 날','성 패트릭'],
+    '04-01':['만우절','만우절'],
+    '10-31':['핼러윈','핼러윈'],
+    '12-24':['크리스마스 이브','이브'],
+    '12-31':['송년의 밤','송년'],
+  },
+  jp: {
+    '02-03':['절분','절분'],
+    '02-14':['밸런타인데이','밸런타인'],
+    '03-03':['히나마쓰리','히나마쓰리'],
+    '03-14':['화이트데이','화이트'],
+    '07-07':['다나바타','다나바타'],
+    '12-24':['크리스마스 이브','이브'],
+    '12-31':['송년의 밤','송년'],
+  }
+};
+/* the 기념일 · 데이 names of this date as [[long, short], …]; 성년의 날(한국)과
+   어머니날·아버지날·어머니 주일은 해마다 날이 움직입니다 */
 function observanceNames(ds){
+  const cid = countryId();
   const out = [];
-  const fixed = OBSERVANCES[ds.slice(5)];
+  const fixed = (OBS_FIXED[cid] || {})[ds.slice(5)];
   if(fixed) out.push(fixed);
-  if(+ds.slice(5,7) === 5){
-    const y = +ds.slice(0,4);
-    const firstDow = new Date(y, 4, 1).getDay();          /* 0 = Sunday */
-    const day = 1 + ((1 - firstDow + 7) % 7) + 14;         /* 셋째 월요일 */
-    if(+ds.slice(8,10) === day) out.push(['성년의 날','성년']);
+  const y = +ds.slice(0,4), mo = +ds.slice(5,7), da = +ds.slice(8,10);
+  if(cid === 'kr'){
+    if(mo === 5 && da === nthDowDay(y,5,1,3)) out.push(['성년의 날','성년']);
+  } else if(cid === 'us' || cid === 'ca'){
+    if(mo === 5 && da === nthDowDay(y,5,0,2)) out.push(['어머니날','어머니']);
+    if(mo === 6 && da === nthDowDay(y,6,0,3)) out.push(['아버지날','아버지']);
+  } else if(cid === 'au'){
+    if(mo === 5 && da === nthDowDay(y,5,0,2)) out.push(['어머니날','어머니']);
+    if(mo === 9 && da === nthDowDay(y,9,0,1)) out.push(['아버지날','아버지']);
+  } else if(cid === 'uk'){
+    if(ds === isoFromDay(easterDay(y) - 21)) out.push(['어머니 주일','어머니 주일']);
   }
   return out;
 }
@@ -3670,7 +4002,7 @@ function dayTag(ds, hol){
   if(hol) return {cls:'hol', full:hol, short:holShort(hol)};
   const obs = observanceOn(ds);
   if(obs) return {cls:'ob', full:obs[0], short:obs[1]};
-  if(!prefOn('lunar')) return null;
+  if(!prefOn('lunar') || !usesLunar()) return null;
   const l = lunarDate(ds);
   const feast = lunarFeast(ds, l);
   if(feast) return {cls:'lf', full:feast[0], short:feast[1]};
@@ -3740,7 +4072,7 @@ function renderMonthly(){
     const more = marked > 3 ? `<div class="more">+${marked-3}</div>` : '';
     const dcls = circle ? (' circled' + (day>9 ? ' d2' : '')) : '';
     const ccls = cls + (marked > 3 ? ' more4' : '');
-    const l = prefOn('lunar') ? lunarDate(ds) : null;
+    const l = (prefOn('lunar') && usesLunar()) ? lunarDate(ds) : null;
     const obs = observanceOn(ds);
     const title = [hol ? trName(hol) : null, (obs && !hol) ? trName(obs[0]) : null,
                    l ? T('음력 {m}.{d}',{m:l.m,d:l.d}) : null,
@@ -4171,7 +4503,8 @@ function openDdayFromDay(id){
   openDdayModal(id);
 }
 /* ---------- option tab (inside ≡) : 화면 · 소리 ---------- */
-/* `seg` is the row that is not a switch: 글씨 크기's three steps, and 언어's two */
+/* `seg` is the row that is not a switch: 글씨 크기's three steps, and 언어's two;
+   `sel` is the one row that opens a list of countries */
 const PREF_ROWS = [
   {id:'pencilCircle', label:'연필 동그라미'},
   {id:'quotes',       label:'오늘의 명언'},
@@ -4180,21 +4513,55 @@ const PREF_ROWS = [
   {id:'observances',  label:'기념일 · 데이', sub:'국군의 날 · 어버이날 · 고양이의 날 등'},
   {id:'sound',        label:'사운드'},
   {id:'haptic',       label:'햅틱'},
-  {id:'lang',         label:'언어', seg:'lang'}
+  {id:'lang',         label:'언어', seg:'lang'},
+  {id:'country',      label:'국가', sel:'country'}
 ];
+/* `기념일 · 데이` 줄의 부제는 고른 나라를 따라갑니다 */
+const OBS_SUB = {
+  kr:'국군의 날 · 어버이날 · 고양이의 날 등',
+  us:'밸런타인데이 · 핼러윈 · 어머니날 등',
+  uk:'밸런타인데이 · 가이 포크스의 밤 · 어머니 주일 등',
+  ca:'밸런타인데이 · 핼러윈 · 어머니날 등',
+  au:'밸런타인데이 · 핼러윈 · 아버지날 등',
+  jp:'다나바타 · 화이트데이 · 절분 등'
+};
 const FONT_STEPS = [['small','작게'],['normal','보통'],['large','크게']];
 /* the two steps keep their own names in both languages: 한국어 is 한국어 and
    English is English, whichever side the rest of the paper is written in */
 const LANG_STEPS = [['ko','한국어'],['en','English']];
 function renderOptions(){
+  const cid = countryId();
   return `<div class="opts">
-    ${PREF_ROWS.map(p=>p.seg
-      ? `<div class="orow segrow"><span>${T(p.label)}</span><div class="seg" role="radiogroup" aria-label="${T(p.label)}">${(p.seg==='lang' ? LANG_STEPS : FONT_STEPS).map(([v,l])=>`<button class="sg" role="radio" aria-checked="${p.seg==='lang' ? (isEN()?'en':'ko')===v : fontPref()===v}" data-act="${p.seg}" data-val="${v}">${T(l)}</button>`).join('')}</div></div>`
-      : `<button class="orow" role="switch" aria-checked="${prefOn(p.id)}" data-act="pref" data-val="${p.id}">${p.sub
-          ? `<span class="olab"><span>${T(p.label)}</span><span class="osub">${T(p.sub)}</span></span>`
-          : `<span>${T(p.label)}</span>`}<span class="obox"></span></button>`
-    ).join('')}
+    ${PREF_ROWS.filter(p=> !(p.id === 'lunar' && !usesLunar())).map(p=>{
+      if(p.seg) return `<div class="orow segrow"><span>${T(p.label)}</span><div class="seg" role="radiogroup" aria-label="${T(p.label)}">${(p.seg==='lang' ? LANG_STEPS : FONT_STEPS).map(([v,l])=>`<button class="sg" role="radio" aria-checked="${p.seg==='lang' ? (isEN()?'en':'ko')===v : fontPref()===v}" data-act="${p.seg}" data-val="${v}">${T(l)}</button>`).join('')}</div></div>`;
+      if(p.sel) return `<div class="orow selrow"><span>${T(p.label)}</span><span class="selwrap"><select class="csel" data-act="country" aria-label="${T(p.label)}">${COUNTRIES.map(c=>`<option value="${c.id}"${c.id===cid?' selected':''}>${esc(countryLabel(c))}</option>`).join('')}</select></span></div>`;
+      const sub = p.id === 'observances' ? OBS_SUB[cid] : p.sub;
+      return `<button class="orow" role="switch" aria-checked="${prefOn(p.id)}" data-act="pref" data-val="${p.id}">${sub
+          ? `<span class="olab"><span>${T(p.label)}</span><span class="osub">${T(sub)}</span></span>`
+          : `<span>${T(p.label)}</span>`}<span class="obox"></span></button>`;
+    }).join('')}
   </div>`;
+}
+/* 나라를 바꾸면 달력·일 모달·검색이 그 나라 공휴일과 기념일로 다시 그려지고,
+   구글에 연결돼 있으면 그 나라의 공휴일 달력을 새로 읽습니다 */
+function setCountry(id){
+  if(!COUNTRY_IDS.includes(id) || id === countryId()) return;
+  S.prefs = Object.assign({}, S.prefs, {country:id});
+  if(S.google) S.google.holCache = {};
+  persist(true);
+  render();
+  refreshGoogleHolidays();
+}
+async function refreshGoogleHolidays(){
+  if(!S.google || !S.google.connected) return;
+  const token = silentToken();
+  if(!token) return;
+  try{
+    await loadGoogleHolidays(token, S.year);
+    persist(true); render();
+  }catch(err){
+    if(err && err.status === 401) clearToken();
+  }
 }
 /* the Google block (backup · sync account · calendar sync · holidays · the
    discovered calendars). It belongs to the option tab only: check and memo stay
@@ -4796,7 +5163,7 @@ document.addEventListener('click', e=>{
   if(act==='search'||act==='smodal-q'||act==='memo-title'||act==='memo-text'||act==='check-edit'||act==='check-new'||act==='act-name') return;
   if(act==='rm-date'||act==='rm-title-input'||act==='rm-title'||act==='new-days'||act==='edit-days') return;
   if(act==='dd-date'||act==='dd-title-input'||act==='dd-pin') return;
-  if(act==='wkstart'||act==='holiday-toggle'||act==='scope-toggle') return;
+  if(act==='wkstart'||act==='holiday-toggle'||act==='scope-toggle'||act==='country') return;
   if(CLICK_ACTS.has(act)) uiClick();
   switch(act){
     case 'theme':
@@ -5064,13 +5431,16 @@ document.addEventListener('click', e=>{
       break;
     }
     /* 한국어 · English: kept in localStorage like every other choice, and the whole
-       paper is written again in the chosen language */
+       paper is written again in the chosen language. 한국어는 한국 종이, English는 미국
+       종이에서 시작합니다 (나라 드롭다운으로는 언제든 따로 옮길 수 있습니다) */
     case 'lang': {
       if(!['ko','en'].includes(val)) break;
       if((isEN() ? 'en' : 'ko') === val) break;
-      S.prefs = Object.assign({}, S.prefs, {lang: val});
+      S.prefs = Object.assign({}, S.prefs, {lang: val, country: val === 'en' ? 'us' : 'kr'});
+      if(S.google) S.google.holCache = {};
       persist(true);
       render();
+      refreshGoogleHolidays();
       break;
     }
     case 'memo-tab': {
@@ -5427,6 +5797,9 @@ document.addEventListener('change', e=>{
     S.google.holidays = !!hol.checked;
     persist(true); render(); return;
   }
+  /* 나라 드롭다운: 그 나라 공휴일·기념일로 바로 다시 그립니다 */
+  const ctry = e.target.closest('[data-act="country"]');
+  if(ctry){ setCountry(ctry.value); return; }
   /* the D-day popup's 한 줄 tick: only the pinned day rides beside the month */
   const ddPin = e.target.closest('[data-act="dd-pin"]');
   if(ddPin){

@@ -9,6 +9,49 @@ sw.js                   오프라인 서비스 워커 (캐시 우선 + 백그라
 icons/                  apple-touch-icon.png 180 · icon-192 · icon-512 · icon-512-maskable
 ```
 
+## 국가 선택과 나라별 공휴일·기념일 — option 탭 `국가` (mp27-v36)
+
+- **고르는 곳** — `≡` → `option` 탭 `언어` 줄 바로 아래 `국가` 드롭다운. 목록은 **대한민국 · 미국 · 영국 ·
+  캐나다 · 호주 · 일본** 여섯 나라이고, 지금 고른 언어로 이름이 적힙니다(`South Korea` / `대한민국`).
+  고른 나라는 localStorage(`S.prefs.country`)에 남아 앱을 닫았다 열어도 그대로입니다.
+- **언어와 함께 움직임** — `한국어`를 고르면 `lang:'ko'` + `country:'kr'`, `English`를 고르면 `lang:'en'` +
+  `country:'us'`로 함께 옮겨갑니다. 드롭다운으로는 언어를 바꾸지 않고 나라만 따로 고를 수 있어서,
+  한국어 화면으로 미국 공휴일을 볼 수도 있습니다(검색도 `추수감사절`·`Thanksgiving` 둘 다).
+- **바로 바뀌는 것** — 달력의 붉은 공휴일, 일 모달 머리의 이름, `Search`의 공휴일·기념일 결과,
+  `기념일 · 데이` 줄의 부제(미국 `Valentine's Day · Halloween · Mother's Day and more`)가 그 나라 것으로
+  다시 그려집니다. `음력 · 절기`를 쓰지 않는 나라(미국·영국·캐나다·호주)에서는 그 줄이 사라지고,
+  달력·검색에서도 음력·24절기가 함께 빠집니다(한국·일본은 그대로).
+- **공휴일표** — 한국은 손으로 맞춘 기존 표(2025–2030)를 그대로 쓰고, 나머지 다섯 나라는 규칙에서
+  그 자리에서 계산합니다.
+  - 미국 — New Year · MLK(1월 셋째 월) · Presidents(2월 셋째 월) · Memorial(5월 마지막 월) · Juneteenth(6/19) ·
+    Independence(7/4) · Labor(9월 첫째 월) · Columbus(10월 둘째 월) · Veterans(11/11) ·
+    Thanksgiving(11월 넷째 목) · Christmas(12/25). 토요일이면 금요일, 일요일이면 월요일 대체일에도
+    `(substitute)`가 함께 붙습니다.
+  - 영국 — New Year · Good Friday · Easter Monday · Early May(5월 첫째 월) · Spring(5월 마지막 월) ·
+    Summer(8월 마지막 월) · Christmas · Boxing Day (주말이면 다음 평일로 대체).
+  - 캐나다 — New Year · Good Friday · Victoria Day(5/25 앞 월요일) · Canada Day(7/1) · Labour(9월 첫째 월) ·
+    Thanksgiving(10월 둘째 월) · Remembrance(11/11) · Christmas · Boxing Day.
+  - 호주 — New Year · Australia Day(1/26) · Good Friday · Easter Saturday · Easter Monday · Anzac(4/25) ·
+    King's Birthday(6월 둘째 월) · Christmas · Boxing Day.
+  - 일본 — 元日 · 成人の日(1월 둘째 월) · 建国記念の日(2/11) · 天皇誕生日(2/23) · 春分の日 · 昭和の日(4/29) ·
+    憲法記念日(5/3) · みどりの日(5/4) · こどもの日(5/5) · 海の日(7월 셋째 월) · 山の日(8/11) ·
+    敬老の日(9월 셋째 월) · 秋分の日 · スポーツの日(10월 둘째 월) · 文化の日(11/3) · 勤労感謝の日(11/23) +
+    **국민의 휴일**(공휴일 사이에 낀 평일) + **대체 휴일**(일요일과 겹친 공휴일).
+- **기념일 · 데이** — 나라마다 목록이 다릅니다. 미국은 Groundhog Day · Valentine's · St. Patrick's ·
+  April Fools · Earth Day · Mother's Day(5월 둘째 일) · Father's Day(6월 셋째 일) · Halloween ·
+  Christmas Eve · New Year's Eve, 영국은 St. David's · St. George's · Mothering Sunday(부활절 −21일) ·
+  Bonfire Night · Remembrance Day, 캐나다·호주는 어머니날·아버지날(호주는 9월 첫째 일) 등,
+  일본은 절분 · 히나마쓰리 · White Day · 다나바타 · Christmas Eve · New Year's Eve입니다.
+  `기념일 · 데이` 스위치로 나라와 상관없이 통째로 끌 수 있는 것은 그대로입니다.
+- **구글 캘린더** — 연결해 두었다면 나라를 바꿀 때 `S.google.holCache`를 비우고 그 나라의 공휴일
+  달력(`ko.south_korea` · `en.usa` · `en.uk` · `en.canadian` · `en.australian` · `ja.japanese`
+  `#holiday@group.v.calendar.google.com`)을 새로 읽습니다. 직접 계산한 표가 먼저 서고 구글이 빈 날을
+  채우는 순서는 한국과 같습니다.
+- **검증** — Playwright(390 폰 + 1440 데스크톱)에서 여섯 나라를 차례로 골라 공휴일·기념일·대체일·
+  모달·검색을 확인했습니다(예: 미국 7/4 Independence Day, 11월 넷째 목 Thanksgiving, 10/31 Halloween,
+  일본 5/3–5/6 헌법기념일·녹색의 날·어린이날·대체휴일, 9/22 국민의 휴일). 가로 넘침 0건, 콘솔 오류 0건,
+  새로고침 뒤 나라 유지, 예전 저장값(나라 없음)은 언어에 맞춰 kr/us로 채워집니다.
+
 ## 한 · 영 전환 — option 탭 `언어` (mp27-v35)
 
 - **고르는 곳** — `≡` → `option` 탭 맨 아래 `언어` 줄, `글씨 크기`와 같은 2단 세그먼트 **`한국어 │ English`**.
