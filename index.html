@@ -2979,20 +2979,28 @@ function contrastRgb(a, b){
   return (Math.max(x,y) + 0.05) / (Math.min(x,y) + 0.05);
 }
 /* the colour an event's highlight takes on this paper: its own hex when it has
-   one, else the tone its colorIdx names in this paper's set */
+   one, else the tone its colorIdx names in this paper's set, else '' — the
+   paper's own default, a quiet wash of the ink (a grey pencil highlighter) */
 function hiliteHex(ev){
   const own = String((ev && ev.color) || '').toLowerCase();
   if(/^#[0-9a-f]{6}$/.test(own)) return own;
+  if(!ev || !Number.isInteger(ev.colorIdx) || ev.colorIdx < 0) return '';
   const set = hiliteSet();
-  const i = (ev && Number.isInteger(ev.colorIdx) && ev.colorIdx >= 0) ? ev.colorIdx % set.length : 0;
-  return set[i];
+  return set[ev.colorIdx % set.length];
 }
+/* the dot's colour: the chosen tone, or the paper's ink for the default */
+const hiliteDot = ev => hiliteHex(ev) || (INK_HEX[themeId()] || '#4b648c');
 /* the bar's two colours: a soft tint of the ink for the paper to glow through,
    and words that read on that tint — the colour itself, or a deeper take of it */
 function hilitePaint(ev){
   const t = themeId();
   const hex = hiliteHex(ev);
   const paper = PAPER_HEX[t] || PAPER_HEX.cream;
+  /* no colour of hers: the ink itself, washed thin — a grey highlighter */
+  if(!hex){
+    const inkRgb = hexRgb(INK_HEX[t] || '#4b648c');
+    return { bg: `rgba(${inkRgb.join(',')},${t === 'navy' ? .20 : .13})`, ink: rgbOf(inkRgb) };
+  }
   const alpha = HILITE_ALPHA[t] || .24;
   const under = blendRgb(hex, paper, alpha);
   const away = t === 'navy' ? '#ffffff' : '#000000';
@@ -3054,7 +3062,10 @@ function openEvColorPop(val, anchor){
   const pop = document.getElementById('calpop');
   if(!pop || !anchor) return;
   const ev = val === 'new' ? null : (S.events||[]).find(x=>x.id === val);
-  const cur = val === 'new' ? newColorIdx : (ev ? ((ev.color && /^#[0-9a-f]{6}$/i.test(ev.color)) ? null : (Number.isInteger(ev.colorIdx) ? ev.colorIdx : 0)) : 0);
+  const custom = !!(ev && /^#[0-9a-f]{6}$/i.test(String(ev.color || '')));
+  const cur = val === 'new'
+    ? newColorIdx
+    : (ev && Number.isInteger(ev.colorIdx) && ev.colorIdx >= 0 ? ev.colorIdx : (custom ? -2 : null));
   const set = hiliteSet();
   pop.innerHTML = set.map((h,i)=>{
     return `<button type="button" class="gsw${cur === i ? ' on' : ''}" data-act="ev-color" data-val="${esc(val)}" data-idx="${i}"
@@ -5267,7 +5278,7 @@ function dayRowHTML(e){
   const rc = (recurChoice && recurChoice.id===e.id && recurChoice.date===occ) ? recurChoice.mode : null;
   /* a long event reads as its span on every day it covers, and carries its colour */
   const span = isSpan(e);
-  const dot = span ? `<span class="hldot hld" style="--c:${hiliteHex(e)}" aria-hidden="true"></span>` : '';
+  const dot = span ? `<span class="hldot hld" style="--c:${hiliteDot(e)}" aria-hidden="true"></span>` : '';
   const range = span ? `<span class="dspan">${esc(spanRangeLabel(e))}</span>` : '';
   return `<div class="ditem ${e.done?'done':''}${ro?' ro':''}" data-row="${e.id}|${occ}">
             <div class="cb ${e.done?'on':''}" data-act="day-toggle" data-val="${e.id}" data-date="${occ}" style="margin-top:2px"><i></i></div>
@@ -5299,7 +5310,7 @@ function dayRowHTML(e){
               <input id="editend" data-act="edit-end" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"
                 value="${esc(editEnd || '')}" placeholder="${T('종료일')}" aria-label="${T('종료일')}">
               <button type="button" class="hldot${span?'':' hollow'}" data-act="ev-color-open" data-val="${e.id}"
-                style="--c:${hiliteHex(e)}" aria-label="${T('하이라이트 색')}" title="${T('하이라이트 색')}" aria-haspopup="dialog"></button>
+                style="--c:${hiliteDot(e)}" aria-label="${T('하이라이트 색')}" title="${T('하이라이트 색')}" aria-haspopup="dialog"></button>
             </div>
           </div>` : ''}`;
 }
@@ -5365,7 +5376,7 @@ function renderModal(){
           <input id="newend" data-act="new-end" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"
             value="${esc(newEnd || '')}" placeholder="${T('종료일')}" aria-label="${T('종료일')}">
           <button type="button" class="hldot${newColorIdx==null?' hollow':''}" data-act="ev-color-open" data-val="new"
-            style="--c:${hiliteHex({colorIdx:newColorIdx==null?0:newColorIdx})}" aria-label="${T('하이라이트 색')}" title="${T('하이라이트 색')}" aria-haspopup="dialog"></button>
+            style="--c:${hiliteDot({colorIdx:newColorIdx==null?undefined:newColorIdx})}" aria-label="${T('하이라이트 색')}" title="${T('하이라이트 색')}" aria-haspopup="dialog"></button>
         </div>
         <div class="reprow" id="newrep" role="radiogroup" aria-label="${T('반복')}">
           ${REPEATS.map(([v,l])=>`<button class="rp" role="radio" aria-checked="${newRepeat===v}" data-act="new-repeat" data-val="${v}">${T(l)}</button>`).join('')}
@@ -6020,8 +6031,8 @@ document.addEventListener('click', e=>{
       }
       const dot = document.querySelector(`[data-act="ev-color-open"][data-val="${val}"]`);
       if(dot){
-        const hex = val === 'new' ? hiliteSet()[newColorIdx == null ? 0 : newColorIdx]
-                                  : hiliteHex((S.events||[]).find(x=>x.id===val));
+        const hex = val === 'new' ? hiliteDot({colorIdx:newColorIdx == null ? undefined : newColorIdx})
+                                  : hiliteDot((S.events||[]).find(x=>x.id===val));
         dot.style.setProperty('--c', hex);
         dot.classList.toggle('hollow', pick == null);
       }
