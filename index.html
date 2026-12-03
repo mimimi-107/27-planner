@@ -2979,9 +2979,10 @@ let calPopAnchor = null;
    colour, only in this paper's voice:
      Pure White  · clean pastels that stay clear on white
      Warm Cream  · muted vintage watercolours, warm and dusty
-     Sage Olive  · bright highlighter ink that stands up off the sage — a clear
-                   butter yellow, coral, lavender, sky, mint, peach, rose and
-                   cream, so all eight read apart on one green sheet
+     Sage Olive  · pale, quiet pastels that stay lighter than the sage sheet —
+                   butter, coral blush, lavender, sky, mint, peach, rose and
+                   linen, low in saturation so the green paper still shows
+                   through and none of them shouts like a marker
      Slate Navy  · chalk pastels bright enough to glow on the dark paper
    A colour is remembered by its place in the set (colorIdx), not by its hex, so
    picking `2` on one paper gives that paper's own second tone when the paper
@@ -2990,11 +2991,11 @@ let calPopAnchor = null;
 const HILITE_SETS = {
   white: ['#efa89b','#eecf92','#c9d795','#a5cfa9','#9ed0c9','#a7c6e6','#c0b4e3','#eab4cb'],
   cream: ['#cf8f72','#d6ad69','#b0b371','#a3bf9c','#93b3ab','#9cb4cf','#b7a6c6','#d3a1b3'],
-  olive: ['#ffd34d','#ef5f3c','#bfa1f2','#58beea','#2fbf8c','#ff9c5b','#f25c93','#fff4d9'],
+  olive: ['#f3e6a8','#efb6a4','#d5c6f3','#aacfef','#b2e6cd','#f1cda3','#f2bfc7','#f5f1e3'],
   navy:  ['#f0d9a0','#a8d3e6','#f2bda8','#c9bce8','#b9dcb4','#f0c3d2','#dfe49a','#efd6bd']
 };
 /* how much of the colour the paper shows through the bar */
-const HILITE_ALPHA = {white:.46, cream:.46, olive:.70, navy:.60};
+const HILITE_ALPHA = {white:.46, cream:.46, olive:.74, navy:.60};
 /* the paper and the ink each theme is drawn with, for reading the contrast */
 const PAPER_HEX = {white:'#ffffff', cream:'#ede4d2', olive:'#a3ad77', navy:'#48516c'};
 const INK_HEX = {white:'#111111', cream:'#4b648c', olive:'#2e331f', navy:'#c3b89b'};
