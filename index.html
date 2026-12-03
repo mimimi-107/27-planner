@@ -2942,25 +2942,31 @@ let calPopAnchor = null;
 
 /* ---------- the highlight colours: one set for each paper ----------
    A long event is a line of highlighter ink across its days, so the colours are
-   read against the paper they lie on, never on their own: calm watercolours on
-   Pure White and Warm Cream (the words stay the dark ink), earth and botanical
-   tones on Sage Olive, and chalky glow tones on Slate Navy, where the paper is
-   dark and the ink light — a deep tint there would swallow the words.
+   read against the paper they lie on, never on their own. Each paper keeps its
+   own eight, one per hue, in the same order — so `2` is always the same second
+   colour, only in this paper's voice:
+     Pure White  · clean pastels that stay clear on white
+     Warm Cream  · muted vintage watercolours, warm and dusty
+     Sage Olive  · deeper earth and botanical tones that stand off the sage
+     Slate Navy  · chalk pastels bright enough to glow on the dark paper
    A colour is remembered by its place in the set (colorIdx), not by its hex, so
-   picking `2` on one paper gives that paper's own third tone when the paper
+   picking `2` on one paper gives that paper's own second tone when the paper
    changes. A hex of her own (ev.color) is kept as it is, and the words on it are
    pushed darker or brighter until they read. */
 const HILITE_SETS = {
-  white: ['#b7cde4','#d2b3c7','#b2d0b1','#e2cf95','#b3bddf','#ddbaa1','#a3cfc5','#c7bad9'],
-  cream: ['#dcb79f','#d3ba8c','#c3c98f','#a6c6b2','#a4bbd6','#bdb5d5','#d8b0c4','#cdbfa2'],
-  olive: ['#cdc07f','#dcb181','#a2bd95','#e2cd92','#95af9f','#bfa0b5','#d8b47c','#a2b3c4'],
-  navy:  ['#f2e2bb','#bfdbe8','#f3c5b7','#d1c6ea','#cae2ca','#ebcfdb','#dde6b3','#e9d7c3']
+  white: ['#efa89b','#eecf92','#c9d795','#a5cfa9','#9ed0c9','#a7c6e6','#c0b4e3','#eab4cb'],
+  cream: ['#cf8f72','#d6ad69','#b0b371','#a3bf9c','#93b3ab','#9cb4cf','#b7a6c6','#d3a1b3'],
+  olive: ['#c98d68','#c8a557','#7d9447','#7fa183','#7ba3a2','#8795b4','#a08098','#bb8b83'],
+  navy:  ['#f0d9a0','#a8d3e6','#f2bda8','#c9bce8','#b9dcb4','#f0c3d2','#dfe49a','#efd6bd']
 };
 /* how much of the colour the paper shows through the bar */
-const HILITE_ALPHA = {white:.46, cream:.46, olive:.52, navy:.32};
+const HILITE_ALPHA = {white:.46, cream:.46, olive:.52, navy:.60};
 /* the paper and the ink each theme is drawn with, for reading the contrast */
 const PAPER_HEX = {white:'#ffffff', cream:'#ede4d2', olive:'#a3ad77', navy:'#48516c'};
 const INK_HEX = {white:'#111111', cream:'#4b648c', olive:'#2e331f', navy:'#c3b89b'};
+/* on navy the chalk strip is light, so its words are written in the paper's own
+   deep ink — pale words on a pale strip would only glow */
+const DEEP_INK = '#2b3348';
 function themeId(){ return HILITE_SETS[S.theme] ? S.theme : 'cream'; }
 function hiliteSet(){ return HILITE_SETS[themeId()]; }
 function hexRgb(h){
@@ -3003,23 +3009,26 @@ function hilitePaint(ev){
   }
   const alpha = HILITE_ALPHA[t] || .24;
   const under = blendRgb(hex, paper, alpha);
-  const away = t === 'navy' ? '#ffffff' : '#000000';
-  /* the light papers need the deeper 4.4 for small words; on navy the chalk
-     tone itself is the ink, and pushing it to white would lose the colour */
-  const need = t === 'navy' ? 3.0 : 4.4;
+  /* every paper writes its words in a dark take of the tone, deep enough for
+     small letters: 4.4. On navy that take is the paper's own deep ink, since the
+     chalk strip under it is light */
+  const away = t === 'navy' ? DEEP_INK : '#000000';
+  const need = 4.4;
   let ink = hexRgb(hex), best = contrastRgb(ink, under);
   if(best < need){
-    for(const k of [0.3, 0.45, 0.6, 0.75, 0.9]){
+    for(const k of [0.25, 0.4, 0.55, 0.7, 0.85, 1]){
       const cand = mixRgb(hex, away, k);
       const c = contrastRgb(cand, under);
       if(c > best){ best = c; ink = cand; }
       if(c >= need) break;
     }
   }
-  /* still weak (a very light custom hex on navy, say): fall back to the paper's ink */
-  if(best < 3){
-    const themeInk = hexRgb(INK_HEX[t] || '#4b648c');
-    if(contrastRgb(themeInk, under) > best) ink = themeInk;
+  /* still weak (a very dark colour of her own on navy, or a very light one on
+     the light papers): take whichever of deep ink and paper ink reads best */
+  if(best < 4){
+    const cands = t === 'navy' ? [DEEP_INK, INK_HEX.navy] : [INK_HEX[t] || '#4b648c'];
+    cands.forEach(c=>{ const st = hexRgb(c), ct = contrastRgb(st, under);
+      if(ct > best){ best = ct; ink = st; } });
   }
   return { bg: `rgba(${hexRgb(hex).join(',')},${alpha})`, ink: rgbOf(ink) };
 }
@@ -3820,9 +3829,7 @@ function render(){
   applyLang();
   syncPaper();
   applyPrefs();
-  if(R.view==='cover'){ app.innerHTML = renderCover(); }
-  else { app.innerHTML = renderNav() + `<div class="page">${renderView()}</div>` + renderYearBar(); }
-  paintFab();
+  paintApp();
   renderModal();
   const wrap = document.querySelector('.months');
   const act = wrap && wrap.querySelector('.on');
@@ -3834,6 +3841,16 @@ function render(){
   fitMemo();
   routeFeedback();
 }
+/* the paper alone: the calendar, its bars and its pencil circles are painted again
+   while a modal stays exactly as it is — a colour picked inside the day modal shows
+   on the calendar at once, and the title already typed in the form is not eaten */
+function paintApp(){
+  document.documentElement.dataset.theme = S.theme;
+  if(R.view==='cover'){ app.innerHTML = renderCover(); }
+  else { app.innerHTML = renderNav() + `<div class="page">${renderView()}</div>` + renderYearBar(); }
+  paintFab();
+}
+function repaintPaper(){ paintApp(); fitMemo(); }
 
 function renderNav(){
   const activeMonth = R.view==='monthly' ? R.month : null;
@@ -4383,9 +4400,9 @@ function renderMonthly(){
       const hol = holidayOn(ds);
       const tag = dayTag(ds, hol);
       const cls = ['cell', wd===6?'sat':'', wd===0?'sun':'', hol?'hol':'', ds===todayISO()?'today':''].filter(Boolean).join(' ');
-      /* a long event is not a line here: it is a bar in the lane above */
+      /* a long event is not a line here: it is a bar in the lane above, and the bar
+         is its mark — those days keep no pencil circle, only the highlighter line */
       const evs = eventsOn(ds).filter(e=>!isSpan(e));
-      const spanHit = segs.some(s=>s.sIdx <= c && s.eIdx >= c);
       /* the days that come back every year come first: a 기일 or a 생신 is what the
          page is for, and a pencil circle marks it like any other written day */
       const rms = remembersOn(ds);
@@ -4401,7 +4418,9 @@ function renderMonthly(){
         return `<div class="${cls}"${calInk(e.calendarId)}>
           <span class="bul"></span>${e.time?`<span class="tm">${e.time}</span>`:''}<span class="t">${esc(e.title)}</span></div>`;
       }).join('');
-      const marked = rms.length + dds.length + evs.length + (spanHit ? 1 : 0);
+      /* only the lines written inside the cell are circled and counted: a long
+         event that merely crosses the day is already there as its bar */
+      const marked = rms.length + dds.length + evs.length;
       const circle = prefOn('pencilCircle') && marked;
       /* a secondary/shared calendar's event colours the loop, so a shared day stands
          out at a glance; primary and local days keep the theme's own pencil */
@@ -5278,7 +5297,7 @@ function dayRowHTML(e){
   const rc = (recurChoice && recurChoice.id===e.id && recurChoice.date===occ) ? recurChoice.mode : null;
   /* a long event reads as its span on every day it covers, and carries its colour */
   const span = isSpan(e);
-  const dot = span ? `<span class="hldot hld" style="--c:${hiliteDot(e)}" aria-hidden="true"></span>` : '';
+  const dot = span ? `<span class="hldot hld" data-hld="${e.id}" style="--c:${hiliteDot(e)}" aria-hidden="true"></span>` : '';
   const range = span ? `<span class="dspan">${esc(spanRangeLabel(e))}</span>` : '';
   return `<div class="ditem ${e.done?'done':''}${ro?' ro':''}" data-row="${e.id}|${occ}">
             <div class="cb ${e.done?'on':''}" data-act="day-toggle" data-val="${e.id}" data-date="${occ}" style="margin-top:2px"><i></i></div>
@@ -5740,7 +5759,13 @@ document.addEventListener('click', e=>{
       const repDays = rep === 'days' ? daysFieldValue('editdays', editRepeatDays) : 0;
       const endNow = ev.endDate || '';
       if(ev.title === title && ev.time === time && repeatOf(ev) === rep && endNow === endGot.end &&
-         (rep !== 'days' || repeatDaysOf(ev) === repDays)){ editEvent = null; editRepeat = null; editEnd = ''; renderModal(); return; }
+         (rep !== 'days' || repeatDaysOf(ev) === repDays)){
+        editEvent = null; editRepeat = null; editEnd = ''; renderModal();
+        /* only the colour changed (it is already kept): the calendar behind still
+           has to show it, so the paper is painted again as the form closes */
+        repaintPaper();
+        return;
+      }
       ev.title = title; ev.time = time; ev.repeat = rep; ev.repeatDays = repDays;
       if(endGot.end) ev.endDate = endGot.end; else delete ev.endDate;
       if(rep === 'none') ev.doneDates = {};
@@ -6019,7 +6044,8 @@ document.addEventListener('click', e=>{
       const pick = (idx >= 0 && idx < hiliteSet().length) ? idx : null;
       closeCalPop();
       /* no full repaint here: renderModal would rebuild the form and eat the
-         title already typed. The dot moves now; the paper repaints on 저장 · 추가. */
+         title already typed. The dot moves now, the list row's dot follows, and
+         the calendar itself is painted again under the modal — no saving needed. */
       if(val === 'new'){
         newColorIdx = pick;
       }else{
@@ -6030,11 +6056,17 @@ document.addEventListener('click', e=>{
         persist(true);
       }
       const dot = document.querySelector(`[data-act="ev-color-open"][data-val="${val}"]`);
+      const hex = val === 'new' ? hiliteDot({colorIdx:newColorIdx == null ? undefined : newColorIdx})
+                                : hiliteDot((S.events||[]).find(x=>x.id===val));
       if(dot){
-        const hex = val === 'new' ? hiliteDot({colorIdx:newColorIdx == null ? undefined : newColorIdx})
-                                  : hiliteDot((S.events||[]).find(x=>x.id===val));
         dot.style.setProperty('--c', hex);
-        dot.classList.toggle('hollow', pick == null);
+        const hv = (S.events||[]).find(x=>x.id === val);
+        dot.classList.toggle('hollow', val === 'new' ? pick == null : !(hv && isSpan(hv)));
+      }
+      /* the same colour on the event's own line in the list, and on its bar */
+      if(val !== 'new'){
+        document.querySelectorAll(`.dlist .hld[data-hld="${val}"]`).forEach(d=>d.style.setProperty('--c', hex));
+        repaintPaper();
       }
       break;
     }
