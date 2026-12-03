@@ -638,16 +638,22 @@ html[lang="en"] .dnum .ltag{margin-left:3px;font-size:calc(var(--tag-size)*.86*v
 /* ---------- paper time picker (오전·오후 / 시 / 분) ---------- */
 /* the three columns are plain .ywheel wheels with .titem rows; the wheel, band and
    fade come from the year wheel, so only the widths and the 오전·오후 type differ */
-.tpop-scrim{position:fixed;inset:0;z-index:70;display:none}
-.tpop-scrim.on{display:block}
-.tpop{position:fixed;left:0;top:0;z-index:71;display:none;background:var(--paper);border:1px solid var(--hair);box-shadow:0 18px 40px rgba(0,0,0,.18);animation:fade .16s ease}
-.tpop.on{display:block}
+.tpop-scrim,.dpop-scrim{position:fixed;inset:0;z-index:70;display:none}
+.tpop-scrim.on,.dpop-scrim.on{display:block}
+.tpop,.dpop{position:fixed;left:0;top:0;z-index:71;display:none;background:var(--paper);border:1px solid var(--hair);box-shadow:0 18px 40px rgba(0,0,0,.18);animation:fade .16s ease}
+.tpop.on,.dpop.on{display:block}
 .twrap{position:relative;display:flex}
 .tcol{width:46px}
 .tcol.ap{width:60px}
 .tcol+.tcol{border-left:1px solid var(--dash)}
 .titem{font-size:calc(15px*var(--fs-k));letter-spacing:.04em}
 .tcol.ap .titem{font-family:var(--ui);font-style:normal;font-size:calc(12.5px*var(--fs-k));letter-spacing:.02em}
+/* the end-date wheel: 년 · 월 · 일, the same paper wheel as the time picker */
+.tcol.dy{width:calc(84px*var(--fs-k))}
+.tcol.dm{width:calc(58px*var(--fs-k))}
+.tcol.dd{width:calc(54px*var(--fs-k))}
+.dcol .titem{letter-spacing:.02em}
+.dcol .du{font-family:var(--ui);font-style:normal;font-size:calc(10.5px*var(--fs-k));letter-spacing:0;opacity:.55;margin-left:1px;font-weight:400}
 .tfoot{display:flex;border-top:1px solid var(--hair)}
 .tfoot button{flex:1 1 50%;height:34px;font-family:var(--ui);font-size:calc(12px*var(--fs-k));letter-spacing:.04em;background:transparent;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .tfoot button+button{border-left:1px solid var(--hair)}
@@ -659,9 +665,11 @@ html[lang="en"] .dnum .ltag{margin-left:3px;font-size:calc(var(--tag-size)*.86*v
    and a dot — so the one-line title above keeps the room it had. */
 .efield{display:flex;align-items:center;gap:7px;margin-top:8px;min-width:0}
 .efield .et{font-family:var(--disp);font-style:italic;font-weight:600;font-size:calc(13px*var(--fs-k));opacity:.42;flex:0 0 auto;line-height:1}
-.efield input{width:calc(104px*var(--fs-k));height:30px;font-size:calc(12.5px*var(--fs-k));letter-spacing:.02em;
-  font-variant-numeric:tabular-nums;border-bottom:1px solid var(--dash);min-width:0;padding:0}
-.efield input::placeholder{font-style:normal;font-size:calc(11.5px*var(--fs-k));letter-spacing:.02em}
+.efield .dbtn{width:calc(112px*var(--fs-k));height:30px;display:block;flex:0 0 auto;text-align:left;font-family:var(--ui);font-size:calc(12.5px*var(--fs-k));letter-spacing:.02em;
+  font-variant-numeric:tabular-nums;border:0;border-bottom:1px solid var(--dash);background:transparent;color:inherit;
+  min-width:0;padding:0;cursor:pointer;white-space:nowrap;overflow:hidden;-webkit-tap-highlight-color:transparent}
+.efield .dbtn.is-empty{color:rgba(var(--ink-rgb),.42)}
+.efield .dbtn:hover,.efield .dbtn:focus-visible{background:var(--soft)}
 .efield .elab{font-size:calc(10.5px*var(--fs-k));letter-spacing:.02em;opacity:.42;white-space:nowrap}
 .hldot{display:inline-block;width:14px;height:14px;border-radius:50%;flex:0 0 auto;background:var(--c);
   border:1px solid rgba(var(--ink-rgb),.28);box-shadow:0 0 0 2px var(--paper)}
@@ -849,8 +857,6 @@ button.hldot:hover,button.hldot:focus-visible{transform:scale(1.12)}
   .ctext{font-size:max(16px,calc(var(--ctext-size)*var(--fs-k)))}
   .search{font-size:max(16px,calc(16px*var(--fs-k)))}
   .addrow input[type=text]{font-size:max(16px,calc(13px*var(--fs-k)))}
-  /* the same 16px floor on the end-date line: iOS must not zoom the sheet */
-  .efield input{font-size:max(16px,calc(12.5px*var(--fs-k)));width:calc(112px*var(--fs-k))}
   .time-wrap .tbtn{font-size:max(13px,calc(12.5px*var(--fs-k)))}
   .ruled textarea,.ruled .mview{font-size:max(16px,calc(var(--note-size)*var(--fs-k)))}
   /* the backstop: any field with no size rule of its own still starts at 16px on
@@ -974,6 +980,21 @@ button.hldot:hover,button.hldot:focus-visible{transform:scale(1.12)}
   <div class="tfoot">
     <button type="button" data-tact="clear">비우기</button>
     <button type="button" class="ok" data-tact="ok">확인</button>
+  </div>
+</div>
+<div class="dpop-scrim" id="dpop-scrim"></div>
+<div class="dpop" id="dpop" role="dialog" aria-label="종료일 선택">
+  <div class="twrap">
+    <div class="ywheel tcol dy dcol" id="dcol-y" role="listbox" aria-label="년" tabindex="0"></div>
+    <div class="ywheel tcol dm dcol" id="dcol-m" role="listbox" aria-label="월" tabindex="0"></div>
+    <div class="ywheel tcol dd dcol" id="dcol-d" role="listbox" aria-label="일" tabindex="0"></div>
+    <div class="yband"></div>
+    <div class="yfade yfade-t"></div>
+    <div class="yfade yfade-b"></div>
+  </div>
+  <div class="tfoot">
+    <button type="button" data-dact="clear">지우기</button>
+    <button type="button" class="ok" data-dact="ok">확인</button>
   </div>
 </div>
 
@@ -1464,6 +1485,7 @@ const EN = {
   '종료일':'end date', '하이라이트 색':'highlight colour', '하이라이트 색 {n}':'highlight colour {n}',
   '기본':'paper default', '종료일을 확인해 주세요':'check the end date',
   '종료일이 시작일보다 앞서요':'the end date comes before the start',
+  '지우기':'clear', '종료일 선택':'choose an end date', '년':'year', '월':'month', '일':'day',
   '추가한 일정은 Google Calendar로도 전송됩니다 (양방향 동기화).':'the event is sent to Google Calendar too (two-way sync).',
   'Google Calendar를 연결하면 이 일정이 캘린더에도 저장됩니다.':'connect Google Calendar and this is saved there too.',
   /* --- repeating --- */
@@ -1660,6 +1682,16 @@ function applyLang(){
   if(okBtn) okBtn.textContent = T('확인');
   const pop = document.getElementById('tpop');
   if(pop) pop.setAttribute('aria-label', T('시간 선택'));
+  /* the end-date wheel wears the same two words and the same three column names */
+  const dClear = document.querySelector('#dpop [data-dact="clear"]');
+  const dOk = document.querySelector('#dpop [data-dact="ok"]');
+  if(dClear) dClear.textContent = T('지우기');
+  if(dOk) dOk.textContent = T('확인');
+  const dpop = document.getElementById('dpop');
+  if(dpop) dpop.setAttribute('aria-label', T('종료일 선택'));
+  [['dcol-y','년'],['dcol-m','월'],['dcol-d','일']].forEach(([id,ko])=>{
+    const c = document.getElementById(id); if(c) c.setAttribute('aria-label', T(ko));
+  });
   const cap = document.getElementById('tcol-ap'), chh = document.getElementById('tcol-hh'), cmm = document.getElementById('tcol-mm');
   if(cap) cap.setAttribute('aria-label', isEN() ? 'AM or PM' : '오전 오후');
   if(chh) chh.setAttribute('aria-label', isEN() ? 'hour' : '시');
@@ -2947,7 +2979,9 @@ let calPopAnchor = null;
    colour, only in this paper's voice:
      Pure White  · clean pastels that stay clear on white
      Warm Cream  · muted vintage watercolours, warm and dusty
-     Sage Olive  · deeper earth and botanical tones that stand off the sage
+     Sage Olive  · bright highlighter ink that stands up off the sage — a clear
+                   butter yellow, coral, lavender, sky, mint, peach, rose and
+                   cream, so all eight read apart on one green sheet
      Slate Navy  · chalk pastels bright enough to glow on the dark paper
    A colour is remembered by its place in the set (colorIdx), not by its hex, so
    picking `2` on one paper gives that paper's own second tone when the paper
@@ -2956,11 +2990,11 @@ let calPopAnchor = null;
 const HILITE_SETS = {
   white: ['#efa89b','#eecf92','#c9d795','#a5cfa9','#9ed0c9','#a7c6e6','#c0b4e3','#eab4cb'],
   cream: ['#cf8f72','#d6ad69','#b0b371','#a3bf9c','#93b3ab','#9cb4cf','#b7a6c6','#d3a1b3'],
-  olive: ['#c98d68','#c8a557','#7d9447','#7fa183','#7ba3a2','#8795b4','#a08098','#bb8b83'],
+  olive: ['#ffd34d','#ef5f3c','#bfa1f2','#58beea','#2fbf8c','#ff9c5b','#f25c93','#fff4d9'],
   navy:  ['#f0d9a0','#a8d3e6','#f2bda8','#c9bce8','#b9dcb4','#f0c3d2','#dfe49a','#efd6bd']
 };
 /* how much of the colour the paper shows through the bar */
-const HILITE_ALPHA = {white:.46, cream:.46, olive:.52, navy:.60};
+const HILITE_ALPHA = {white:.46, cream:.46, olive:.70, navy:.60};
 /* the paper and the ink each theme is drawn with, for reading the contrast */
 const PAPER_HEX = {white:'#ffffff', cream:'#ede4d2', olive:'#a3ad77', navy:'#48516c'};
 const INK_HEX = {white:'#111111', cream:'#4b648c', olive:'#2e331f', navy:'#c3b89b'};
@@ -5326,8 +5360,8 @@ function dayRowHTML(e){
             </div>`}
             <div class="efield">
               <span class="et" aria-hidden="true">~</span>
-              <input id="editend" data-act="edit-end" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"
-                value="${esc(editEnd || '')}" placeholder="${T('종료일')}" aria-label="${T('종료일')}">
+              <button type="button" class="dbtn${editEnd?'':' is-empty'}" id="editend" data-act="date-open" data-target="edit"
+                aria-haspopup="dialog" aria-label="${T('종료일')}">${editEnd? endLabel(editEnd) : T('종료일')}</button>
               <button type="button" class="hldot${span?'':' hollow'}" data-act="ev-color-open" data-val="${e.id}"
                 style="--c:${hiliteDot(e)}" aria-label="${T('하이라이트 색')}" title="${T('하이라이트 색')}" aria-haspopup="dialog"></button>
             </div>
@@ -5363,6 +5397,8 @@ function dayHint(msg){
 }
 function renderModal(){
   const root = document.getElementById('modal-root');
+  /* the day modal is painted again: any sheet floating over the old one goes */
+  closeDatePop();
   let html = '';
   if(openDay){
     const [y,m,d] = openDay.split('-').map(Number);
@@ -5392,8 +5428,8 @@ function renderModal(){
         </div>
         <div class="efield">
           <span class="et" aria-hidden="true">~</span>
-          <input id="newend" data-act="new-end" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"
-            value="${esc(newEnd || '')}" placeholder="${T('종료일')}" aria-label="${T('종료일')}">
+          <button type="button" class="dbtn${newEnd?'':' is-empty'}" id="newend" data-act="date-open" data-target="new"
+            aria-haspopup="dialog" aria-label="${T('종료일')}">${newEnd? endLabel(newEnd) : T('종료일')}</button>
           <button type="button" class="hldot${newColorIdx==null?' hollow':''}" data-act="ev-color-open" data-val="new"
             style="--c:${hiliteDot({colorIdx:newColorIdx==null?undefined:newColorIdx})}" aria-label="${T('하이라이트 색')}" title="${T('하이라이트 색')}" aria-haspopup="dialog"></button>
         </div>
@@ -5598,8 +5634,8 @@ document.addEventListener('click', e=>{
       if(opening) uiClick();
       break;
     }
-    case 'open-day': openDay = val; editEvent = null; editRepeat = null; newRepeat = 'none'; newRepeatDays = DAYS_REPEAT_DEFAULT; newTime = ''; newEnd = ''; newColorIdx = null; editEnd = ''; recurChoice = null; editSplit = null; actionPop = null; ddModal = null; closeTimePop(); renderModal(); break;
-    case 'close-modal': openDay = null; editEvent = null; recurChoice = null; editSplit = null; actionPop = null; ddModal = null; closeTimePop(); renderModal(); break;
+    case 'open-day': openDay = val; editEvent = null; editRepeat = null; newRepeat = 'none'; newRepeatDays = DAYS_REPEAT_DEFAULT; newTime = ''; newEnd = ''; newColorIdx = null; editEnd = ''; recurChoice = null; editSplit = null; actionPop = null; ddModal = null; closeTimePop(); closeDatePop(); renderModal(); break;
+    case 'close-modal': openDay = null; editEvent = null; recurChoice = null; editSplit = null; actionPop = null; ddModal = null; closeTimePop(); closeDatePop(); renderModal(); break;
     /* ---------- 전화 · 메일 · 주소 → 종이 액션 시트 ---------- */
     case 'act-open': openActionPop(el.dataset.kind, val, el.dataset.email || ''); break;
     case 'act-close': closeActionPop(); break;
@@ -5731,12 +5767,10 @@ document.addEventListener('click', e=>{
       const title = ((tt && tt.value) || '').trim();
       if(!title){ if(tt) tt.focus(); return; }
       const time = editTime;
-      /* the last day typed in the edit form, read against the day it starts */
-      const endField = document.getElementById('editend');
-      const endGot = endFromField(endField ? endField.value : editEnd, editSplit || ev.date);
+      /* the last day picked in the edit form, read against the day it starts */
+      const endGot = endFromField(editEnd, editSplit || ev.date);
       if(!endGot.ok){
         dayHint(T(endGot.why === 'before' ? '종료일이 시작일보다 앞서요' : '종료일을 확인해 주세요'));
-        if(endField) endField.focus();
         return;
       }
       /* 이 날만: the series lets this date go, and a plain one-off event takes
@@ -5776,7 +5810,7 @@ document.addEventListener('click', e=>{
       }
       break;
     }
-    case 'day-cancel': editEvent = null; editRepeat = null; editSplit = null; recurChoice = null; editEnd = ''; closeTimePop(); renderModal(); break;
+    case 'day-cancel': editEvent = null; editRepeat = null; editSplit = null; recurChoice = null; editEnd = ''; closeTimePop(); closeDatePop(); renderModal(); break;
     /* one tick per occurrence: a weekly series marks only the date it is on */
     case 'day-toggle': {
       const ev = S.events.find(x=>x.id===val);
@@ -5799,12 +5833,10 @@ document.addEventListener('click', e=>{
       const tt = document.getElementById('newtitle');
       const title = (tt.value||'').trim();
       if(!title){ tt.focus(); return; }
-      /* the end date, read against the day this modal was opened on */
-      const endField = document.getElementById('newend');
-      const endGot = endFromField(endField ? endField.value : newEnd, openDay);
+      /* the end day picked below, read against the day this modal was opened on */
+      const endGot = endFromField(newEnd, openDay);
       if(!endGot.ok){
         dayHint(T(endGot.why === 'before' ? '종료일이 시작일보다 앞서요' : '종료일을 확인해 주세요'));
-        if(endField) endField.focus();
         return;
       }
       const repDays = newRepeat === 'days' ? daysFieldValue('newdays', newRepeatDays) : 0;
@@ -5831,6 +5863,7 @@ document.addEventListener('click', e=>{
       break;
     }
     case 'time-open': openTimePop(el.dataset.target === 'edit' ? 'edit' : 'new', el); break;
+    case 'date-open': openDatePop(el.dataset.target === 'edit' ? 'edit' : 'new', el); break;
     case 'sync': calendarSync(); break;
     case 'pref': {
       const p = Object.assign({}, S.prefs||{});
@@ -6199,9 +6232,7 @@ document.addEventListener('input', e=>{
       if(act==='new-days') newRepeatDays = n; else editRepeatDays = n;
     }
   }
-  /* the end date keeps what is typed, so a repaint never eats it */
-  else if(act==='new-end'){ newEnd = el.value; }
-  else if(act==='edit-end'){ editEnd = el.value; }
+  /* the end date now lives on the paper wheel, not in a field */
   else if(act==='act-name'){
     if(actionPop) actionPop.name = el.value;
   }
@@ -6300,6 +6331,7 @@ function flashSaved(){
 document.addEventListener('keydown', e=>{
   /* the paper time picker owns the keyboard while it is open */
   if(tpopOpen){ if(e.key==='Escape'){ e.preventDefault(); closeTimePop(); } return; }
+  if(dpopOpen){ if(e.key==='Escape'){ e.preventDefault(); closeDatePop(); } return; }
   if(e.key==='Enter' && document.activeElement && document.activeElement.id==='cnew'){
     e.preventDefault(); document.querySelector('[data-act="check-add"]')?.click(); return;
   }
@@ -6492,15 +6524,18 @@ function tPaintCol(col){
 }
 function tPaintAll(){ Object.keys(tcols).forEach(k=>tPaintCol(tcols[k])); }
 
-/* touch keeps the browser's momentum scrolling and snap; mouse and pen drag */
-Object.keys(tcols).forEach(key=>{
-  const col = tcols[key];
-  let drag = null;
-  col.addEventListener('scroll', ()=>{ tPaintCol(col); }, {passive:true});
+/* touch keeps the browser's momentum scrolling and snap; mouse and pen drag.
+   onSettle, when given, runs once the wheel has stopped moving to a new row
+   (the date picker uses it to re-count the days of the month it now shows) */
+function wireWheelCol(col, onSettle){
+  let drag = null, settle = null;
+  const resting = ()=>{ if(!onSettle) return; clearTimeout(settle); settle = setTimeout(onSettle, 150); };
+  col.addEventListener('scroll', ()=>{ tPaintCol(col); resting(); }, {passive:true});
   col.addEventListener('click', e=>{
     const it = e.target.closest('.titem');
     if(!it || col.dataset.suppress) return;
     col.scrollTo({top: Number(it.dataset.i) * TROW, behavior:'smooth'});
+    resting();
   });
   col.addEventListener('pointerdown', e=>{
     if(e.pointerType === 'touch') return;
@@ -6525,6 +6560,7 @@ Object.keys(tcols).forEach(key=>{
       col.dataset.suppress = '1';
       col.scrollTo({top: tIdxOf(col) * TROW, behavior:'smooth'});
       setTimeout(()=>{ delete col.dataset.suppress; }, 320);
+      resting();
     }
   };
   col.addEventListener('pointerup', endDrag);
@@ -6535,8 +6571,10 @@ Object.keys(tcols).forEach(key=>{
     e.preventDefault();
     const i = tIdxOf(col) + (e.key === 'ArrowUp' ? -1 : 1);
     col.scrollTo({top: Math.max(0, Math.min(tCount(col)-1, i)) * TROW, behavior:'smooth'});
+    resting();
   });
-});
+}
+Object.keys(tcols).forEach(key=>{ wireWheelCol(tcols[key], null); });
 
 function tSelected(){
   const ap = tIdxOf(tcols.ap), h12 = tIdxOf(tcols.hh) + 1, mm = tIdxOf(tcols.mm);
@@ -6608,6 +6646,111 @@ tpopEl.addEventListener('click', e=>{
   closeTimePop();
 });
 window.addEventListener('resize', closeTimePop);
+
+/* ---------------- paper end-date picker (년 · 월 · 일) ---------------- */
+/* The last day of a long event used to be typed into a box. It is now picked on
+   the same three-wheel paper sheet as the time: year, month and the days that
+   month really has. It opens on the day the event already ends, or on the day it
+   starts when it has no end yet, and 지우기 gives the end back to one day. */
+let dpopOpen = false, dpopTarget = null, dpopAnchor = null, dStartISO = '';
+let dDayPick = 1;
+const dpopEl = document.getElementById('dpop');
+const dpopScrim = document.getElementById('dpop-scrim');
+const dcols = {
+  y: document.getElementById('dcol-y'),
+  m: document.getElementById('dcol-m'),
+  d: document.getElementById('dcol-d')
+};
+const DYEARS = Array.from({length: YEAR_MAX - YEAR_MIN + 1}, (_,i)=>String(YEAR_MIN + i));
+/* 2026-12-05 → 2026.12.05, the same numbers the day modal shows its long events in */
+const endLabel = isoDay => String(isoDay || '').replace(/-/g,'.');
+const dMonItems = () => isEN() ? MON.map(m=>m.replace('.',''))
+                                : Array.from({length:12}, (_,i)=>`${i+1}<span class="du">월</span>`);
+const dYearItems = () => DYEARS.map(y=> isEN() ? y : `${y}<span class="du">년</span>`);
+const dDayItems = n => Array.from({length:n}, (_,i)=> isEN() ? String(i+1) : `${i+1}<span class="du">일</span>`);
+
+/* the year and month decide how many days the last wheel may offer */
+function syncDateDays(){
+  if(!dpopOpen) return;
+  const y = YEAR_MIN + tIdxOf(dcols.y), m = tIdxOf(dcols.m) + 1;
+  const n = daysInMonth(y, m);
+  if(tCount(dcols.d) === n) return;
+  const keep = Math.max(1, Math.min(n, dDayPick || 1));
+  tcolFill(dcols.d, dDayItems(n));
+  dcols.d.scrollTop = (keep - 1) * TROW;
+  tPaintCol(dcols.d);
+  dDayPick = keep;
+}
+function setDateValue(target, value){
+  if(target === 'edit') editEnd = value; else newEnd = value;
+  const b = document.getElementById(target === 'edit' ? 'editend' : 'newend');
+  if(!b) return;
+  b.textContent = value ? endLabel(value) : T('종료일');
+  b.classList.toggle('is-empty', !value);
+}
+function openDatePop(target, anchor){
+  if(!anchor) return;
+  if(target === 'edit'){
+    const ev = S.events.find(x=>x.id===editEvent);
+    dStartISO = editSplit || (ev && ev.date) || openDay || todayISO();
+  } else {
+    dStartISO = openDay || todayISO();
+  }
+  const cur = target === 'edit' ? editEnd : newEnd;
+  const init = /^\d{4}-\d{2}-\d{2}$/.test(String(cur || '')) ? cur : dStartISO;
+  const [y, m, d] = init.split('-').map(Number);
+  dDayPick = d;
+  tcolFill(dcols.y, dYearItems());
+  tcolFill(dcols.m, dMonItems());
+  tcolFill(dcols.d, dDayItems(daysInMonth(y, m)));
+  dpopTarget = target;
+  dpopAnchor = anchor;
+  dpopOpen = true;
+  dpopEl.classList.add('on');
+  dpopScrim.classList.add('on');
+  /* laid out now, so its real size is known before placing it beside the button */
+  const w = dpopEl.offsetWidth, h = dpopEl.offsetHeight;
+  const r = anchor.getBoundingClientRect();
+  const vw = window.innerWidth, vh = window.innerHeight;
+  let left = Math.min(Math.max(10, r.left), Math.max(10, vw - 10 - w));
+  let top = r.bottom + 8;
+  if(top + h > vh - 10) top = r.top - 8 - h;
+  if(top < 10) top = Math.max(10, vh - 10 - h);
+  dpopEl.style.left = Math.round(left) + 'px';
+  dpopEl.style.top = Math.round(top) + 'px';
+  dcols.y.scrollTop = (Math.max(YEAR_MIN, Math.min(YEAR_MAX, y)) - YEAR_MIN) * TROW;
+  dcols.m.scrollTop = (Math.max(1, Math.min(12, m)) - 1) * TROW;
+  dcols.d.scrollTop = (Math.max(1, Math.min(daysInMonth(y, m), d)) - 1) * TROW;
+  tPaintCol(dcols.y); tPaintCol(dcols.m); tPaintCol(dcols.d);
+  /* scrolling the Day Modal would leave the sheet behind, so it closes instead */
+  const md = document.querySelector('#modal-root .modal');
+  if(md) md.addEventListener('scroll', closeDatePop, {once:true, passive:true});
+  try{ dcols.d.focus({preventScroll:true}); }catch(err){}
+}
+function closeDatePop(){
+  if(!dpopOpen) return;
+  dpopOpen = false;
+  dpopTarget = null;
+  dpopAnchor = null;
+  dpopEl.classList.remove('on');
+  dpopScrim.classList.remove('on');
+}
+Object.keys(dcols).forEach(key=>{
+  wireWheelCol(dcols[key], key === 'd' ? ()=>{ dDayPick = tIdxOf(dcols.d) + 1; } : syncDateDays);
+});
+dpopScrim.addEventListener('click', closeDatePop);
+dpopEl.addEventListener('click', e=>{
+  const b = e.target.closest('[data-dact]');
+  if(!b) return;
+  if(b.dataset.dact === 'clear'){ setDateValue(dpopTarget, ''); closeDatePop(); return; }
+  const y = YEAR_MIN + tIdxOf(dcols.y), m = tIdxOf(dcols.m) + 1, d = tIdxOf(dcols.d) + 1;
+  const picked = iso(y, m, d);
+  /* a period cannot run backwards: the sheet stays up for the next turn */
+  if(dayNum(picked) < dayNum(dStartISO)){ toast(T('종료일이 시작일보다 앞서요')); return; }
+  setDateValue(dpopTarget, dayNum(picked) === dayNum(dStartISO) ? '' : picked);
+  closeDatePop();
+});
+window.addEventListener('resize', closeDatePop);
 
 document.addEventListener('click', e=>{
   if(!e.target.closest('#fab') && !e.target.closest('#palette-pop')) document.getElementById('palette-pop').classList.remove('on');
