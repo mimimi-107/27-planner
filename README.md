@@ -9,6 +9,24 @@ sw.js                   오프라인 서비스 워커 (캐시 우선 + 백그라
 icons/                  apple-touch-icon.png 180 · icon-192 · icon-512 · icon-512-maskable
 ```
 
+## 코드 점검·중복 정리 (mp27-v41)
+
+- **화면도 저장 형식도 그대로**이고, v29~v40에서 여러 번 붙여 넣은 부분만 한 곳으로 모았습니다.
+  - 네 탭(check · memo · remember · d-day)이 각자 적어 두던 검색줄 → `msearchHTML()` 하나
+  - memo·check 편집기의 제목줄 → `memoHeadHTML()` 하나
+  - 달력 색·하이라이트 색 팔레트의 자리 잡기 → `placeCalPop()` 하나 (두 벌 28줄)
+  - 시간 휠·종료일 휠 시트의 자리 잡기 → `placeSheet()` 하나 (두 벌 22줄)
+  - 연도 휠과 시간·종료일 휠의 선택 줄 표시 → `wheelIdx()` · `paintWheelRows()` 하나
+  - 편집 폼의 제목으로 커서 보내기 → `focusEditTitle()` 하나 (세 곳)
+- **쓰지 않던 것을 지웠습니다** — `coversOn()` · `dowLabel`, CSS `.sheet` · `.efield .elab` ·
+  좁은 화면의 `.sync`, 그리고 occurrence 사본에만 붙던 `shownOn` 속성.
+- **똑같이 두 번 적혀 있던 CSS 규칙을 합쳤습니다** — remember·d-day 팝업의 줄/제목/버튼,
+  목록(`.mlist` · `.rlist`), 달력 아래 목록의 높이.
+- **저장값이 깨져 있어도 빈 화면이 되지 않습니다.** localStorage의 `events` · `memos` · `remembers` ·
+  `ddays`가 목록이 아닌 모양으로 남아 있으면(직접 고쳤거나 쓰다 끊긴 경우) 그 목록만 비운 채로 열립니다.
+  이전에는 `S.events.forEach is not a function`으로 달력이 통째로 비었습니다.
+- 결과: `index.html` 6,789줄 / 617,674바이트 → 6,755줄 / 615,330바이트.
+
 ## 올리브 하이라이트 색을 밝고 차분한 파스텔로 (mp27-v40)
 
 - **세이지올리브 종이의 여덟 하이라이트 색만 다시 맞췄습니다.** v39의 색이 너무 진해서 다른 종이들과
