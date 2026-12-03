@@ -337,7 +337,7 @@ html[lang="en"] .dnum .ltag{margin-left:3px;font-size:calc(var(--tag-size)*.86*v
 .msearch .sx:hover{opacity:.9}
 .newmemo{display:flex;align-items:center;gap:6px;width:100%;padding:9px 10px;border:1px solid var(--dash);font-size:calc(12.5px*var(--fs-k));margin-bottom:12px;transition:border-color .2s,background .2s}
 .newmemo:hover{border-color:var(--hair);background:var(--soft)}
-.mlist{display:flex;flex-direction:column;gap:1px;max-height:calc(100dvh - 452px);overflow-y:auto}
+.mlist,.rlist{display:flex;flex-direction:column;gap:1px;max-height:calc(100dvh - 452px);overflow-y:auto}
 .mrow{position:relative;padding:9px 22px 9px 10px;cursor:pointer;border-left:2px solid transparent;transition:background .15s,border-color .15s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .mrow.on{border-left-color:var(--ink);background:var(--soft)}
 .mrow .mt{font-size:calc(var(--mt-size)*var(--fs-k));font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -391,25 +391,24 @@ html[lang="en"] .dnum .ltag{margin-left:3px;font-size:calc(var(--tag-size)*.86*v
 /* ---------- remember: 매년 돌아오는 날 (양력 · 음력) ---------- */
 /* the tab now reads exactly like check and memo — the magnifier line, the ＋ new
    box and the list — and a day is written in the paper Remember popup */
-.remember{margin-top:20px;max-width:760px}
+.remember,.dday{margin-top:20px;max-width:760px}
 /* a day in the list: its words on the first line, the day it keeps (and the
    solar date a lunar day lands on this year) on the small line under it */
 .rd{font-family:var(--disp);font-style:italic;font-weight:600;font-size:calc(11px*var(--fs-k));letter-spacing:.04em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rd .yl{font-style:normal;font-family:var(--ui);font-weight:400;font-size:calc(9.5px*var(--fs-k));letter-spacing:.02em;opacity:.7;margin-right:3px}
-.rsol{font-size:calc(10px*var(--fs-k));letter-spacing:.02em;opacity:.7;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rsol,.ddwhen{font-size:calc(10px*var(--fs-k));letter-spacing:.02em;opacity:.7;white-space:nowrap;font-variant-numeric:tabular-nums}
 /* the list scrolls like check's, under the calendar and inside the ≡ menu */
-.rlist{display:flex;flex-direction:column;gap:1px;max-height:calc(100dvh - 452px);overflow-y:auto}
 /* ---------- the Remember popup: one paper line for the day and the 양력·음력
    pills, one for the words, then 추가 (a new day) or 저장 (one being fixed) ---------- */
 .scrim.rmodal-scrim{z-index:82}
 .modal.rmodal{width:min(430px,100%);padding:22px 22px 18px}
-.rmodal .rmline{display:flex;align-items:center;gap:10px;margin-top:16px;padding-bottom:6px;border-bottom:1px solid rgba(var(--ink-rgb),.5)}
-.rmodal .rmline.bad{border-bottom-color:var(--sun-ink)}
+.rmodal .rmline,.ddmodal .ddline{display:flex;align-items:center;gap:10px;margin-top:16px;padding-bottom:6px;border-bottom:1px solid rgba(var(--ink-rgb),.5)}
+.rmodal .rmline.bad,.ddmodal .ddline.bad{border-bottom-color:var(--sun-ink)}
 .rmodal .rmdate{flex:0 0 auto;width:calc(88px*var(--fs-k));font-family:var(--disp);font-style:italic;font-weight:600;font-size:calc(15px*var(--fs-k));letter-spacing:.06em;font-variant-numeric:tabular-nums;padding:2px 0}
 .rmodal .rmkind{flex:0 0 auto;display:flex;gap:3px;margin-left:auto}
 .rmodal .rmkind .rp{padding:5px 9px}
-.rmodal .rmtitle{flex:1 1 auto;min-width:0;width:100%;font-size:calc(14px*var(--fs-k));padding:2px 0}
-.rmodal .rmactions{display:flex;justify-content:flex-end;margin-top:20px}
+.rmodal .rmtitle,.ddmodal .ddtitle{flex:1 1 auto;min-width:0;width:100%;font-size:calc(14px*var(--fs-k));padding:2px 0}
+.rmodal .rmactions,.ddmodal .ddactions{display:flex;justify-content:flex-end;margin-top:20px}
 /* the same badge the day modal gives a repeat rule, for a remember row */
 .ditem .rmtag{font-size:calc(9px*var(--fs-k));letter-spacing:.02em;opacity:.6;border:1px solid var(--dash);border-radius:999px;padding:0 4px;margin-left:6px;vertical-align:1px;font-family:var(--ui);font-style:normal}
 .ditem .time.rmt{min-width:56px;font-size:calc(11px*var(--fs-k));opacity:.72;letter-spacing:.02em}
@@ -418,10 +417,8 @@ html[lang="en"] .dnum .ltag{margin-left:3px;font-size:calc(var(--tag-size)*.86*v
 /* ---------- d-day: a date that counts down to (or up from) today ---------- */
 /* the tab is laid out exactly like check · memo · remember — the magnifier
    line, the ＋ new box and the days below; the paper D-day popup writes one */
-.dday{margin-top:20px;max-width:760px}
 /* one day in the list: its words (and a pin badge) on the first line, the date
    it counts to and the computed badge under it */
-.ddwhen{font-size:calc(10px*var(--fs-k));letter-spacing:.02em;opacity:.7;white-space:nowrap;font-variant-numeric:tabular-nums}
 /* the pin badge in a list row (the day modal's own rmtag carries its margin) */
 .mrow .pinmk{margin-left:6px;font-size:calc(8.5px*var(--fs-k));letter-spacing:.04em;vertical-align:1px}
 .ddbadge{font-family:var(--disp);font-style:italic;font-weight:600;font-size:calc(11px*var(--fs-k));letter-spacing:.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -443,17 +440,13 @@ html[lang="en"] .dnum .ltag{margin-left:3px;font-size:calc(var(--tag-size)*.86*v
    words, the two counting pills, the pin tick, then 추가 / 저장 ---------- */
 .scrim.ddmodal-scrim{z-index:82}
 .modal.ddmodal{width:min(440px,100%);padding:22px 22px 18px}
-.ddmodal .ddline{display:flex;align-items:center;gap:10px;margin-top:16px;padding-bottom:6px;border-bottom:1px solid rgba(var(--ink-rgb),.5)}
-.ddmodal .ddline.bad{border-bottom-color:var(--sun-ink)}
 .ddmodal .dddate{flex:1 1 auto;min-width:0;width:100%;font-family:var(--disp);font-style:italic;font-weight:600;font-size:calc(15px*var(--fs-k));letter-spacing:.06em;font-variant-numeric:tabular-nums;padding:2px 0}
-.ddmodal .ddtitle{flex:1 1 auto;min-width:0;width:100%;font-size:calc(14px*var(--fs-k));padding:2px 0}
 .ddmodal .ddmode{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap}
 .ddmodal .ddpin{display:flex;align-items:center;gap:7px;margin-top:16px;font-size:calc(11.5px*var(--fs-k));letter-spacing:.01em;color:rgba(var(--ink-rgb),.72);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ddmodal .ddpin input{-webkit-appearance:none;appearance:none;width:13px;height:13px;margin:0;border:1.2px solid rgba(var(--ink-rgb),.45);display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
 .ddmodal .ddpin input:checked{border-color:var(--ink)}
 .ddmodal .ddpin input:checked::after{content:'';width:6px;height:3px;border-left:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);transform:rotate(-45deg) translate(0,-1px)}
 .ddmodal .ddhint{font-size:calc(10px*var(--fs-k));letter-spacing:.01em;opacity:.45;margin-top:8px}
-.ddmodal .ddactions{display:flex;justify-content:flex-end;margin-top:20px}
 /* the bottom bar's today: it sits beside the year only while the page is not on
    today's month, with a hidden twin so < 2026 > keeps the bar's exact centre */
 .yb-today{flex:0 0 auto;font-family:var(--ui);font-size:calc(11px*var(--fs-k));letter-spacing:.06em;opacity:.5;padding:5px 3px 4px;margin-left:2px;border-radius:4px;-webkit-tap-highlight-color:transparent;transition:opacity .15s,background .15s}
@@ -472,8 +465,7 @@ html[lang="en"] .dnum .ltag{margin-left:3px;font-size:calc(var(--tag-size)*.86*v
 .minline{margin-top:22px;border-bottom:1px solid var(--hair);padding-bottom:2px}
 .minline .memotabs{margin-top:0}
 .minline .memo{margin-top:14px}
-.minline .mlist{max-height:min(36vh,300px);border-bottom:1px solid var(--hair);padding-bottom:2px}
-.minline .rlist{max-height:min(36vh,300px);border-bottom:1px solid var(--hair);padding-bottom:2px}
+.minline .mlist,.minline .rlist{max-height:min(36vh,300px);border-bottom:1px solid var(--hair);padding-bottom:2px}
 .minline .editor{border-top:0;margin-top:16px;padding-top:0;scroll-margin-top:calc(64px + env(safe-area-inset-top))}
 .minline .mempty-editor{min-height:min(30vh,220px)}
 .minline .canvas{min-height:0}
@@ -489,7 +481,6 @@ html[lang="en"] .dnum .ltag{margin-left:3px;font-size:calc(var(--tag-size)*.86*v
 .canvas{position:relative;min-height:420px}
 
 /* ruled note sheet */
-.sheet{position:relative;border-top:0}
 .ruled{position:relative;min-height:calc(var(--rh)*16)}
 .ruled textarea{
   position:relative;width:100%;height:auto;overflow:hidden;min-height:calc(var(--rh)*16);
@@ -670,7 +661,6 @@ html[lang="en"] .dnum .ltag{margin-left:3px;font-size:calc(var(--tag-size)*.86*v
   min-width:0;padding:0;cursor:pointer;white-space:nowrap;overflow:hidden;-webkit-tap-highlight-color:transparent}
 .efield .dbtn.is-empty{color:rgba(var(--ink-rgb),.42)}
 .efield .dbtn:hover,.efield .dbtn:focus-visible{background:var(--soft)}
-.efield .elab{font-size:calc(10.5px*var(--fs-k));letter-spacing:.02em;opacity:.42;white-space:nowrap}
 .hldot{display:inline-block;width:14px;height:14px;border-radius:50%;flex:0 0 auto;background:var(--c);
   border:1px solid rgba(var(--ink-rgb),.28);box-shadow:0 0 0 2px var(--paper)}
 button.hldot{cursor:pointer;transition:transform .12s}
@@ -795,7 +785,6 @@ button.hldot:hover,button.hldot:focus-visible{transform:scale(1.12)}
   .navin{padding:10px var(--pad) 8px;gap:clamp(14px,2.4vw,31px)}
   .mhead{margin:10px 0 22px}
   .mnum{font-size:calc(52px*var(--fs-k))}
-  .sync{font-size:10px;padding-top:8px;gap:6px;max-width:52%}
   .wkstart{padding-top:12px;gap:10px}
   .wkstart label{font-size:calc(11.5px*var(--fs-k))}
   .dnum .ltag{margin-left:3px}
@@ -1852,8 +1841,9 @@ function load(){
     const p = JSON.parse(raw);
     const base = initialState();
     const st = Object.assign(base, p);
-    st.google = Object.assign({connected:false,lastSync:null,holidays:true,account:null,holCache:{},calendars:[]}, p.google||{});
-    st.google.holCache = Object.assign({}, (p.google && p.google.holCache) || {});
+    st.google = Object.assign({connected:false,lastSync:null,holidays:true,account:null,holCache:{},calendars:[]},
+                              (p.google && typeof p.google === 'object') ? p.google : {});
+    st.google.holCache = Object.assign({}, (p.google && typeof p.google.holCache === 'object' && p.google.holCache) || {});
     /* #2736 — a cache written before this build can hold Google's 기념일 names; a
        given day keeps only what the feed actually called a 공휴일 */
     if(cleanHolCache(st.google.holCache)){
@@ -1870,9 +1860,12 @@ function load(){
                 /* her own RGB pick for a shared calendar, if she made one */
                 customColor: /^#[0-9a-f]{6}$/i.test(String(c.customColor||'')) ? String(c.customColor).toLowerCase() : null}));
     st.docId = typeof p.docId === 'string' ? p.docId : null;
-    st.memos = (p.memos||base.memos).map(migrateMemo);
-    st.remembers = (Array.isArray(p.remembers) ? p.remembers : []).map(migrateRemember).filter(Boolean);
-    st.ddays = (Array.isArray(p.ddays) ? p.ddays : []).map(migrateDday).filter(Boolean);
+    /* a stored list that is not a list — a half-written value, or one edited by
+       hand — is read as empty instead of breaking every paint of the paper */
+    st.events = (Array.isArray(p.events) ? p.events : []).filter(e=>e && typeof e === 'object');
+    st.memos = (Array.isArray(p.memos) ? p.memos : []).filter(m=>m && typeof m === 'object').map(migrateMemo);
+    st.remembers = (Array.isArray(p.remembers) ? p.remembers : []).filter(r=>r && typeof r === 'object').map(migrateRemember).filter(Boolean);
+    st.ddays = (Array.isArray(p.ddays) ? p.ddays : []).filter(d=>d && typeof d === 'object').map(migrateDday).filter(Boolean);
     /* only one day may ride beside the big month number */
     let sawPin = false;
     st.ddays.forEach(d=>{ if(d.pinned){ if(sawPin) d.pinned = false; else sawPin = true; } });
@@ -1912,7 +1905,8 @@ function load(){
     /* only the four kept themes are valid — anything else falls back to cream */
     st.theme = THEMES.some(t=>t.id===p.theme) ? p.theme : 'cream';
     st.prefs = Object.assign({pencilCircle:true, quotes:true, fontSize:'normal', lunar:true,
-                              sound:true, haptic:true, lang:'ko'}, p.prefs||{});
+                              sound:true, haptic:true, lang:'ko'},
+                             (p.prefs && typeof p.prefs === 'object') ? p.prefs : {});
     delete st.prefs.grain;   /* the paper-grain option is gone; drop its old key */
     if(!['small','normal','large'].includes(st.prefs.fontSize)) st.prefs.fontSize = 'normal';
     st.prefs.lang = st.prefs.lang === 'en' ? 'en' : 'ko';   /* 한/영, 기본은 한국어 */
@@ -1936,7 +1930,8 @@ function migrateMemo(m){
   }
   return {
     id:m.id || uid(), kind, title:m.title || '제목 없음',
-    text, items:(m.items||[]).map(it=>({id:it.id||uid(), text:it.text||'', done:!!it.done})),
+    text, items:(Array.isArray(m.items) ? m.items : []).filter(it=>it && typeof it === 'object')
+      .map(it=>({id:it.id||uid(), text:String(it.text == null ? '' : it.text), done:!!it.done})),
     updated:m.updated || Date.now()
   };
 }
@@ -2169,14 +2164,6 @@ function endFromField(raw, startISO){
   if(dayNum(got) < dayNum(startISO)) return {ok:false, why:'before'};
   return {ok:true, end: dayNum(got) === dayNum(startISO) ? '' : got};
 }
-/* does this event cover this date — its start, a 회차, or a day inside a span? */
-function coversOn(ev, ds){
-  if(occursOn(ev, ds)) return true;
-  const len = spanLenOf(ev);
-  if(!len) return false;
-  for(let i=1;i<=len;i++){ if(occursOn(ev, isoFromDay(dayNum(ds)-i))) return true; }
-  return false;
-}
 /* does this event land on this date? only dates on or after its own count */
 function occursOn(ev, ds){
   if(!ev || !ev.date || !ds) return false;
@@ -2282,7 +2269,7 @@ function eventsOn(date){
     if(!len) return;
     for(let i=1;i<=len;i++){
       const startDs = isoFromDay(dayNum(date)-i);
-      if(occursOn(ev, startDs)){ const o = occurrence(ev, startDs); o.shownOn = date; out.push(o); return; }
+      if(occursOn(ev, startDs)){ out.push(occurrence(ev, startDs)); return; }
     }
   });
   return out.sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));
@@ -2317,7 +2304,6 @@ function eventsInRange(from, to){
 const WDAY_KO = ['일','월','화','수','목','금','토'];
 const WDAY_EN = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const wdayLabel = i => isEN() ? WDAY_EN[i] : WDAY_KO[i];
-const dowLabel = wd => DOW[wd];
 function parseDateQuery(raw){
   const s = String(raw||'').trim();
   if(!s || s.length > 26) return null;
@@ -3075,18 +3061,13 @@ function closeCalPop(){
   pop.classList.remove('on');
   pop.innerHTML = '';
 }
-function openCalColorPop(cid, anchor){
-  const c = calList().find(x=>x.id === cid);
-  const pop = document.getElementById('calpop');
-  if(!c || !pop || !anchor) return;
-  const cur = String(c.customColor || '').toLowerCase();
-  pop.innerHTML = CAL_PALETTE.map(h=>`<button type="button" class="gsw${h === cur ? ' on' : ''}" data-act="cal-color" data-val="${esc(cid)}" data-hex="${h}" style="--c:${h}" aria-label="${esc(calName(cid))} ${h}" title="${h}"></button>`).join('');
-  /* measured while invisible, then pinned beside its dot and kept whole inside
-     the viewport — a phone must never see it clipped or half off-screen */
+/* measured while invisible, then pinned beside its dot and kept whole inside the
+   viewport — a phone must never see it clipped or half off-screen. The pinned
+   year bar owns the foot of the screen, so the grid stops above it. */
+function placeCalPop(pop, anchor){
   pop.style.visibility = 'hidden';
   pop.classList.add('on');
   const w = pop.offsetWidth, h = pop.offsetHeight, r = anchor.getBoundingClientRect(), m = 8;
-  /* the pinned year bar owns the foot of the screen: the grid stops above it */
   const bar = document.querySelector('.yearbar');
   const barH = bar ? Math.max(0, window.innerHeight - bar.getBoundingClientRect().top) : 0;
   const floor = window.innerHeight - barH - m;
@@ -3098,6 +3079,14 @@ function openCalColorPop(cid, anchor){
   pop.style.visibility = '';
   calPopAnchor = anchor;
   anchor.classList.add('on');
+}
+function openCalColorPop(cid, anchor){
+  const c = calList().find(x=>x.id === cid);
+  const pop = document.getElementById('calpop');
+  if(!c || !pop || !anchor) return;
+  const cur = String(c.customColor || '').toLowerCase();
+  pop.innerHTML = CAL_PALETTE.map(h=>`<button type="button" class="gsw${h === cur ? ' on' : ''}" data-act="cal-color" data-val="${esc(cid)}" data-hex="${h}" style="--c:${h}" aria-label="${esc(calName(cid))} ${h}" title="${h}"></button>`).join('');
+  placeCalPop(pop, anchor);
 }
 /* the highlight colours of a long event: this paper's own set in the same grid,
    with `기본` for "no colour of mine". val is the event id, or 'new' for the row
@@ -3115,21 +3104,7 @@ function openEvColorPop(val, anchor){
     return `<button type="button" class="gsw${cur === i ? ' on' : ''}" data-act="ev-color" data-val="${esc(val)}" data-idx="${i}"
       style="--c:${h}" aria-label="${esc(T('하이라이트 색 {n}',{n:i+1}))}" title="${esc(T('하이라이트 색'))}"></button>`;
   }).join('') + `<button type="button" class="gdef${cur == null ? ' on' : ''}" data-act="ev-color" data-val="${esc(val)}" data-idx="-1">${T('기본')}</button>`;
-  /* placed like the calendar's own grid: beside its dot, whole, above the year bar */
-  pop.style.visibility = 'hidden';
-  pop.classList.add('on');
-  const w = pop.offsetWidth, h = pop.offsetHeight, r = anchor.getBoundingClientRect(), m = 8;
-  const bar = document.querySelector('.yearbar');
-  const barH = bar ? Math.max(0, window.innerHeight - bar.getBoundingClientRect().top) : 0;
-  const floor = window.innerHeight - barH - m;
-  const left = Math.max(m, Math.min(r.left + r.width/2 - w/2, window.innerWidth - w - m));
-  let top = r.bottom + 8;
-  if(top + h > floor) top = Math.max(m, Math.min(r.top - h - 8, floor - h));
-  pop.style.left = Math.round(left) + 'px';
-  pop.style.top = Math.round(top) + 'px';
-  pop.style.visibility = '';
-  calPopAnchor = anchor;
-  anchor.classList.add('on');
+  placeCalPop(pop, anchor);
 }
 const calInk = cid => { const col = calColorOf(calById(cid)); return col ? ` style="color:${col}"` : ''; };
 function calName(cid){
@@ -4570,6 +4545,14 @@ function checkCounts(m){
 function noteSearchText(m){
   return [m.title||'', m.text||'', (m.items||[]).map(i=>i.text).join(' ')].join(' ').toLowerCase();
 }
+/* the magnifier line every list tab starts with: a word narrows the rows below */
+function msearchHTML(){
+  return `<div class="msearch" data-act="msearch-focus">
+      <svg class="mag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.6" cy="10.6" r="6.4"/><path d="M15.4 15.4 20 20"/></svg>
+      <input class="search" placeholder="" data-act="search" aria-label="${T('검색')}" autocomplete="off" spellcheck="false">
+      <button class="sx" data-act="search-clear" aria-label="${T('검색어 지우기')}" hidden>×</button>
+    </div>`;
+}
 /* tabs, list rows and the side column, shared by the ≡ menu and the section
    under the calendar (they differ only in the actions they fire) */
 /* the number beside a tab: the memos of that kind, or the days kept in remember · d-day */
@@ -4593,11 +4576,7 @@ function memoRowsHTML(list, sel, openAct, delAct){
 }
 function memoSideHTML(tab, memo, acts){
   return `<aside class="side">
-      <div class="msearch" data-act="msearch-focus">
-        <svg class="mag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.6" cy="10.6" r="6.4"/><path d="M15.4 15.4 20 20"/></svg>
-        <input class="search" placeholder="" data-act="search" aria-label="${T('검색')}" autocomplete="off" spellcheck="false">
-        <button class="sx" data-act="search-clear" aria-label="${T('검색어 지우기')}" hidden>×</button>
-      </div>
+      ${msearchHTML()}
       <button class="newmemo" data-act="${acts.new}" data-val="${tab}">＋ new</button>
       <div class="mlist">${memoRowsHTML(tabMemos(tab), memo, acts.open, acts.del)}</div>
     </aside>`;
@@ -4639,11 +4618,7 @@ function rememberSearchText(r){
    the days in month order below it */
 function rememberPanelHTML(){
   return `<div class="remember">
-    <div class="msearch" data-act="msearch-focus">
-      <svg class="mag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.6" cy="10.6" r="6.4"/><path d="M15.4 15.4 20 20"/></svg>
-      <input class="search" placeholder="" data-act="search" aria-label="${T('검색')}" autocomplete="off" spellcheck="false">
-      <button class="sx" data-act="search-clear" aria-label="${T('검색어 지우기')}" hidden>×</button>
-    </div>
+    ${msearchHTML()}
     <button class="newmemo" data-act="rm-new">＋ new</button>
     <div class="rlist">${rememberRowsHTML()}</div>
   </div>`;
@@ -4785,11 +4760,7 @@ function ddaySearchText(dd){
    box, and the days below (the pinned one first, then by date) */
 function ddayPanelHTML(){
   return `<div class="dday">
-    <div class="msearch" data-act="msearch-focus">
-      <svg class="mag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.6" cy="10.6" r="6.4"/><path d="M15.4 15.4 20 20"/></svg>
-      <input class="search" placeholder="" data-act="search" aria-label="${T('검색')}" autocomplete="off" spellcheck="false">
-      <button class="sx" data-act="search-clear" aria-label="${T('검색어 지우기')}" hidden>×</button>
-    </div>
+    ${msearchHTML()}
     <button class="newmemo" data-act="dd-new">＋ new</button>
     <div class="rlist">${ddayRowsHTML()}</div>
   </div>`;
@@ -5027,6 +4998,15 @@ function renderEditorEmpty(tab, act){
     </div>
   </div>`;
 }
+/* the one line both editors write on: back to the list, the title, and the tab's
+   own mark on the right (저장됨 for a note, the tally for a check list) */
+function memoHeadHTML(memo, backAct, right){
+  return `<div class="ehead">
+      <button class="eback" data-act="${backAct||'memo-list'}" aria-label="${T('목록')}">${ICO.back}</button>
+      <input class="etitle" data-act="memo-title" data-val="${memo.id}" value="${esc(memo.title)}" placeholder="${T('제목')}">
+      ${right}
+    </div>`;
+}
 function renderNote(memo, backAct){
   /* At rest the memo is read on the same ruled sheet its <textarea> writes on:
      one div with the identical font, size, rhythm and padding. Its numbers ·
@@ -5036,11 +5016,7 @@ function renderNote(memo, backAct){
   const body = memo.text || '';
   const editing = memoEditId === memo.id;
   return `<div class="editor">
-    <div class="ehead">
-      <button class="eback" data-act="${backAct||'memo-list'}" aria-label="${T('목록')}">${ICO.back}</button>
-      <input class="etitle" data-act="memo-title" data-val="${memo.id}" value="${esc(memo.title)}" placeholder="${T('제목')}">
-      <span class="saved" id="saved">${T('저장됨')}</span>
-    </div>
+    ${memoHeadHTML(memo, backAct, `<span class="saved" id="saved">${T('저장됨')}</span>`)}
     <div class="canvas">
       <div class="ruled" style="--rh:32px">${editing
         ? `<textarea data-act="memo-text" data-memo="${memo.id}" spellcheck="false" placeholder="${T('오늘의 기록…')}">${esc(body)}</textarea>`
@@ -5052,11 +5028,7 @@ function renderChecklist(memo, backAct){
   const items = memo.items || [];
   const {done, total, pct} = checkCounts(memo);
   return `<div class="editor">
-    <div class="ehead">
-      <button class="eback" data-act="${backAct||'memo-list'}" aria-label="${T('목록')}">${ICO.back}</button>
-      <input class="etitle" data-act="memo-title" data-val="${memo.id}" value="${esc(memo.title)}" placeholder="${T('제목')}">
-      <span class="prog">${done} / ${total} · ${pct}%</span>
-    </div>
+    ${memoHeadHTML(memo, backAct, `<span class="prog">${done} / ${total} · ${pct}%</span>`)}
     <div class="cbar"><i style="width:${pct}%"></i></div>
     <div class="clist">
       ${items.map(it=>`<div class="crow ${it.done?'done':''}">
@@ -5529,6 +5501,11 @@ function renderBackupModal(){
   </div>`;
 }
 
+/* the caret goes to the end of the title a form opened with */
+function focusEditTitle(){
+  const ti = document.getElementById('edittitle');
+  if(ti){ ti.focus(); try{ ti.setSelectionRange(ti.value.length, ti.value.length); }catch(err){} }
+}
 /* ---------------- interactions ---------------- */
 const YEAR_MIN = 2015, YEAR_MAX = 2040;
 /* bottom-bar arrows: a month at a time on the monthly grid (Jan. → Dec. of the
@@ -5678,8 +5655,7 @@ document.addEventListener('click', e=>{
         editSplit = date; editEvent = val; editRepeat = 'none'; editRepeatDays = repeatDaysOf(ev); editTime = ev.time || '';
         editEnd = spanLenOf(ev) ? spanEndOf(ev, date) : '';
         renderModal();
-        const ti = document.getElementById('edittitle');
-        if(ti){ ti.focus(); try{ ti.setSelectionRange(ti.value.length, ti.value.length); }catch(err){} }
+        focusEditTitle();
       }
       break;
     }
@@ -5697,8 +5673,7 @@ document.addEventListener('click', e=>{
         editSplit = null; editEvent = val; editRepeat = repeatOf(ev); editRepeatDays = repeatDaysOf(ev); editTime = ev.time || '';
         editEnd = ev.endDate || '';
         renderModal();
-        const ti = document.getElementById('edittitle');
-        if(ti){ ti.focus(); try{ ti.setSelectionRange(ti.value.length, ti.value.length); }catch(err){} }
+        focusEditTitle();
       }
       break;
     }
@@ -6384,6 +6359,18 @@ window.addEventListener('resize', closePopOnMove);
 /* a paper wheel just above the bottom bar: tap, drag (mouse/pen) or flick (touch)
    through the years, the centred row applies straight away */
 const YROW = 38;
+/* every paper wheel — the year, the time's three columns, the end date's three —
+   reads its row and marks it the same way */
+function wheelIdx(col, row){
+  return Math.max(0, Math.min(col.children.length - 3, Math.round(col.scrollTop / row)));
+}
+function paintWheelRows(col, row, itemSel){
+  const i = wheelIdx(col, row);
+  col.querySelectorAll(itemSel).forEach((el,n)=>{
+    el.classList.toggle('on', n===i);
+    el.setAttribute('aria-selected', n===i ? 'true' : 'false');
+  });
+}
 const ypop = document.getElementById('ypop');
 const ypopLayer = document.getElementById('ypop-layer');
 const ywheel = document.getElementById('ywheel');
@@ -6396,16 +6383,8 @@ function buildWheel(){
   }
   ywheel.innerHTML = html + '<div class="ypad"></div>';
 }
-function wheelIndex(){
-  return Math.max(0, Math.min(YEAR_MAX-YEAR_MIN, Math.round(ywheel.scrollTop / YROW)));
-}
-function paintWheel(){
-  const i = wheelIndex();
-  ywheel.querySelectorAll('.yitem').forEach((el,n)=>{
-    el.classList.toggle('on', n===i);
-    el.setAttribute('aria-selected', n===i ? 'true' : 'false');
-  });
-}
+function wheelIndex(){ return wheelIdx(ywheel, YROW); }
+function paintWheel(){ paintWheelRows(ywheel, YROW, '.yitem'); }
 function openYearWheel(anchor){
   buildWheel();
   ywheelOpen = true;
@@ -6513,16 +6492,8 @@ tcolFill(tcols.hh, TH_ITEMS);
 tcolFill(tcols.mm, TM_ITEMS);
 
 function tCount(col){ return col.children.length - 2; }
-function tIdxOf(col){
-  return Math.max(0, Math.min(tCount(col)-1, Math.round(col.scrollTop / TROW)));
-}
-function tPaintCol(col){
-  const i = tIdxOf(col);
-  col.querySelectorAll('.titem').forEach((el,n)=>{
-    el.classList.toggle('on', n===i);
-    el.setAttribute('aria-selected', n===i ? 'true' : 'false');
-  });
-}
+function tIdxOf(col){ return wheelIdx(col, TROW); }
+function tPaintCol(col){ paintWheelRows(col, TROW, '.titem'); }
 function tPaintAll(){ Object.keys(tcols).forEach(k=>tPaintCol(tcols[k])); }
 
 /* touch keeps the browser's momentum scrolling and snap; mouse and pen drag.
@@ -6591,6 +6562,19 @@ function setTimeValue(target, time){
   const w = b.closest('.time-wrap');
   if(w) w.classList.toggle('is-empty', !time);
 }
+/* a paper sheet is laid out first (its real size known), then pinned under its
+   button — or above it, or against the foot — and always kept inside the window */
+function placeSheet(el, anchor){
+  const w = el.offsetWidth, h = el.offsetHeight;
+  const r = anchor.getBoundingClientRect();
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const left = Math.min(Math.max(10, r.left), Math.max(10, vw - 10 - w));
+  let top = r.bottom + 8;
+  if(top + h > vh - 10) top = r.top - 8 - h;
+  if(top < 10) top = Math.max(10, vh - 10 - h);
+  el.style.left = Math.round(left) + 'px';
+  el.style.top = Math.round(top) + 'px';
+}
 function openTimePop(target, anchor){
   const cur = target === 'edit' ? editTime : newTime;
   let ap, h12, mm;
@@ -6611,16 +6595,7 @@ function openTimePop(target, anchor){
   tpopOpen = true;
   tpopEl.classList.add('on');
   tpopScrim.classList.add('on');
-  /* it is laid out now, so its real size is known before placing it */
-  const w = tpopEl.offsetWidth, h = tpopEl.offsetHeight;
-  const r = anchor.getBoundingClientRect();
-  const vw = window.innerWidth, vh = window.innerHeight;
-  let left = Math.min(Math.max(10, r.left), Math.max(10, vw - 10 - w));
-  let top = r.bottom + 8;
-  if(top + h > vh - 10) top = r.top - 8 - h;
-  if(top < 10) top = Math.max(10, vh - 10 - h);
-  tpopEl.style.left = Math.round(left) + 'px';
-  tpopEl.style.top = Math.round(top) + 'px';
+  placeSheet(tpopEl, anchor);
   tcols.ap.scrollTop = ap * TROW;
   tcols.hh.scrollTop = (h12 - 1) * TROW;
   tcols.mm.scrollTop = mm * TROW;
@@ -6709,16 +6684,7 @@ function openDatePop(target, anchor){
   dpopOpen = true;
   dpopEl.classList.add('on');
   dpopScrim.classList.add('on');
-  /* laid out now, so its real size is known before placing it beside the button */
-  const w = dpopEl.offsetWidth, h = dpopEl.offsetHeight;
-  const r = anchor.getBoundingClientRect();
-  const vw = window.innerWidth, vh = window.innerHeight;
-  let left = Math.min(Math.max(10, r.left), Math.max(10, vw - 10 - w));
-  let top = r.bottom + 8;
-  if(top + h > vh - 10) top = r.top - 8 - h;
-  if(top < 10) top = Math.max(10, vh - 10 - h);
-  dpopEl.style.left = Math.round(left) + 'px';
-  dpopEl.style.top = Math.round(top) + 'px';
+  placeSheet(dpopEl, anchor);
   dcols.y.scrollTop = (Math.max(YEAR_MIN, Math.min(YEAR_MAX, y)) - YEAR_MIN) * TROW;
   dcols.m.scrollTop = (Math.max(1, Math.min(12, m)) - 1) * TROW;
   dcols.d.scrollTop = (Math.max(1, Math.min(daysInMonth(y, m), d)) - 1) * TROW;
